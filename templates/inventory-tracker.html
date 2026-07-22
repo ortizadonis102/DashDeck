@@ -1,0 +1,848 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Inventory Tracker — DashDeck</title>
+<style>
+  :root {
+    --bg: #ffffff;
+    --bg-card: #f8fafc;
+    --bg-input: #f1f5f9;
+    --text: #0f172a;
+    --text-secondary: #475569;
+    --border: #e2e8f0;
+    --primary: #1e3a5f;
+    --primary-light: #2563eb;
+    --accent: #3b82f6;
+    --success: #10b981;
+    --warning: #f59e0b;
+    --danger: #ef4444;
+    --shadow: 0 1px 3px rgba(0,0,0,0.08);
+    --shadow-lg: 0 4px 12px rgba(0,0,0,0.1);
+    --low-stock-bg: #fef2f2;
+    --low-stock-border: #fecaca;
+  }
+  [data-theme="dark"] {
+    --bg: #0f172a;
+    --bg-card: #1e293b;
+    --bg-input: #334155;
+    --text: #f1f5f9;
+    --text-secondary: #94a3b8;
+    --border: #334155;
+    --primary: #3b82f6;
+    --primary-light: #60a5fa;
+    --shadow: 0 1px 3px rgba(0,0,0,0.3);
+    --shadow-lg: 0 4px 12px rgba(0,0,0,0.4);
+    --low-stock-bg: #450a0a;
+    --low-stock-border: #7f1d1d;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.6;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+  }
+  .header {
+    background: var(--primary);
+    color: #fff;
+    padding: 1rem 1.5rem;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+  }
+  .header h1 { font-size: 1.4rem; font-weight: 700; }
+  .header-actions { display: flex; gap: 0.5rem; flex-wrap: wrap; }
+  .btn {
+    display: inline-flex; align-items: center; gap: 0.4rem;
+    padding: 0.5rem 1rem; border-radius: 8px; border: none;
+    font-size: 0.875rem; font-weight: 600; cursor: pointer;
+    transition: all 0.15s; white-space: nowrap;
+  }
+  .btn-primary { background: #fff; color: var(--primary); }
+  .btn-primary:hover { background: #e2e8f0; }
+  .btn-outline { background: transparent; color: #fff; border: 1.5px solid rgba(255,255,255,0.4); }
+  .btn-outline:hover { background: rgba(255,255,255,0.1); }
+  .btn-sm { padding: 0.35rem 0.75rem; font-size: 0.8rem; }
+  .btn-accent { background: var(--accent); color: #fff; }
+  .btn-accent:hover { opacity: 0.9; }
+  .btn-success { background: var(--success); color: #fff; }
+  .btn-success:hover { opacity: 0.9; }
+  .btn-danger { background: var(--danger); color: #fff; }
+  .btn-danger:hover { opacity: 0.9; }
+  .btn-ghost { background: transparent; color: var(--text-secondary); border: 1px solid var(--border); }
+  .btn-ghost:hover { background: var(--bg-input); }
+  .btn-xs { padding: 0.2rem 0.45rem; font-size: 0.7rem; border-radius: 4px; min-width: 28px; justify-content: center; }
+  main { flex: 1; padding: 1.5rem; max-width: 1200px; margin: 0 auto; width: 100%; }
+  select, input[type="text"], input[type="number"] {
+    padding: 0.5rem 0.75rem; border: 1.5px solid var(--border);
+    border-radius: 8px; font-size: 0.875rem; background: var(--bg-input);
+    color: var(--text); outline: none; transition: border-color 0.15s;
+  }
+  select:focus, input:focus { border-color: var(--accent); }
+  table { width: 100%; border-collapse: collapse; font-size: 0.875rem; }
+  th, td { padding: 0.75rem; text-align: left; border-bottom: 1px solid var(--border); }
+  th { background: var(--bg-card); font-weight: 600; color: var(--text-secondary); font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.05em; cursor: pointer; user-select: none; white-space: nowrap; }
+  th:hover { color: var(--accent); }
+  th .sort-arrow { margin-left: 0.25rem; font-size: 0.7rem; }
+  tr:hover td { background: var(--bg-card); }
+  tr.low-stock td { background: var(--low-stock-bg); }
+  tr.low-stock:hover td { background: var(--low-stock-bg); filter: brightness(0.95); }
+  .low-stock-badge {
+    display: inline-block; padding: 0.15rem 0.5rem; border-radius: 12px;
+    font-size: 0.7rem; font-weight: 700; text-transform: uppercase;
+    background: var(--danger); color: #fff;
+  }
+  .summary-bar {
+    display: flex; gap: 1rem; flex-wrap: wrap; margin-bottom: 1.25rem;
+  }
+  .summary-card {
+    flex: 1; min-width: 150px; background: var(--bg-card);
+    border-radius: 10px; padding: 1rem; text-align: center;
+    border: 1px solid var(--border);
+  }
+  .summary-card .num { font-size: 1.75rem; font-weight: 700; }
+  .summary-card .lbl { font-size: 0.8rem; color: var(--text-secondary); margin-top: 0.25rem; }
+  .summary-card.total-value .num { color: var(--success); }
+  .summary-card.low-stock-card .num { color: var(--danger); }
+  .filters {
+    display: flex; gap: 0.75rem; flex-wrap: wrap; margin-bottom: 1rem;
+    align-items: center;
+  }
+  .qty-controls {
+    display: inline-flex; gap: 2px; align-items: center;
+  }
+  .qty-controls .btn-xs { font-size: 0.75rem; }
+  .qty-value {
+    display: inline-block; min-width: 32px; text-align: center;
+    font-weight: 700; font-size: 0.9rem;
+  }
+  footer {
+    text-align: center; padding: 1rem; font-size: 0.8rem;
+    color: var(--text-secondary); border-top: 1px solid var(--border);
+  }
+  footer span { color: var(--accent); font-weight: 600; }
+  .modal-overlay {
+    display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.5);
+    z-index: 100; align-items: center; justify-content: center; padding: 1rem;
+  }
+  .modal-overlay.active { display: flex; }
+  .modal {
+    background: var(--bg); border-radius: 12px; padding: 1.5rem;
+    max-width: 500px; width: 100%; max-height: 90vh; overflow-y: auto;
+    box-shadow: var(--shadow-lg);
+  }
+  .modal h2 { margin-bottom: 1rem; font-size: 1.2rem; }
+  .form-group { margin-bottom: 1rem; }
+  .form-group label { display: block; font-weight: 600; margin-bottom: 0.3rem; font-size: 0.85rem; color: var(--text-secondary); }
+  .form-group input, .form-group select { width: 100%; }
+  .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem; }
+  .form-row-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 0.75rem; }
+  .empty-state {
+    text-align: center; padding: 3rem 1rem; color: var(--text-secondary);
+  }
+  .empty-state p { margin-top: 0.5rem; }
+  .action-cell { display: flex; gap: 0.25rem; }
+
+  @media print {
+    .header, .btn, .filters, .modal-overlay, footer, .summary-bar, .qty-controls .btn-xs { display: none !important; }
+    body { background: #fff; color: #000; }
+    main { padding: 0; max-width: 100%; }
+    table { font-size: 11px; }
+    th { background: #f1f5f9; color: #000; cursor: default; }
+    th, td { border-color: #ccc; }
+    tr.low-stock td { background: #fff5f5; }
+  }
+  @media (max-width: 768px) {
+    .form-row, .form-row-3 { grid-template-columns: 1fr; }
+    .summary-card { min-width: 100%; }
+    .header h1 { font-size: 1.1rem; }
+    table { font-size: 0.75rem; }
+    th, td { padding: 0.5rem; }
+  }
+
+    #settingsOverlay .modal{max-width:500px}
+    .settings-section{margin-bottom:1.25rem}
+    .settings-section h3{font-size:.9rem;font-weight:700;margin-bottom:.5rem;color:var(--text);display:flex;align-items:center;gap:.4rem}
+    .color-swatches{display:flex;gap:.5rem;flex-wrap:wrap}
+    .color-swatch{width:34px;height:34px;border-radius:50%;cursor:pointer;border:3px solid transparent;transition:all .15s;position:relative}
+    .color-swatch:hover{transform:scale(1.1)}
+    .color-swatch.active{border-color:var(--text);box-shadow:0 0 0 2px var(--bg)}
+    .color-swatch.active::after{content:'\2713';position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#fff;font-weight:700;font-size:.85rem;text-shadow:0 1px 2px rgba(0,0,0,.5)}
+
+    /* DashDeck: Undo/Redo & Shortcuts */
+    .dd-toast-container { position: fixed; bottom: 1.5rem; right: 1.5rem; z-index: 9999; display: flex; flex-direction: column; gap: 0.5rem; pointer-events: none; }
+    .dd-toast { background: var(--text); color: var(--bg); padding: 0.7rem 1.1rem; border-radius: 8px; font-size: 0.85rem; font-weight: 500; box-shadow: var(--shadow-lg); display: flex; align-items: center; gap: 0.6rem; animation: ddSlideIn 0.25s ease-out; pointer-events: auto; max-width: 380px; }
+    .dd-toast.fade-out { animation: ddSlideOut 0.3s ease-in forwards; }
+    @keyframes ddSlideIn { from { opacity: 0; transform: translateX(40px); } to { opacity: 1; transform: translateX(0); } }
+    @keyframes ddSlideOut { from { opacity: 1; transform: translateX(0); } to { opacity: 0; transform: translateX(40px); } }
+    .dd-toast .dd-toast-icon { font-size: 1.1rem; flex-shrink: 0; }
+    .btn-shortcut-help { background: transparent; color: #fff; border: 1.5px solid rgba(255,255,255,0.3); border-radius: 50%; width: 32px; height: 32px; display: inline-flex; align-items: center; justify-content: center; font-size: 0.85rem; font-weight: 700; cursor: pointer; transition: all 0.15s; flex-shrink: 0; }
+    .btn-shortcut-help:hover { background: rgba(255,255,255,0.15); border-color: rgba(255,255,255,0.6); }
+    .dd-shortcuts-overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.55); z-index: 1000; align-items: center; justify-content: center; padding: 1rem; }
+    .dd-shortcuts-overlay.active { display: flex; }
+    .dd-shortcuts-modal { background: var(--bg); border-radius: 12px; padding: 1.75rem; max-width: 600px; width: 100%; max-height: 85vh; overflow-y: auto; box-shadow: var(--shadow-lg); }
+    .dd-shortcuts-modal h2 { font-size: 1.2rem; margin-bottom: 1rem; display: flex; align-items: center; gap: 0.5rem; }
+    .dd-shortcuts-modal h3 { font-size: 0.95rem; margin: 1.25rem 0 0.6rem; color: var(--accent); }
+    .dd-shortcuts-table { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
+    .dd-shortcuts-table td { padding: 0.5rem 0.75rem; border-bottom: 1px solid var(--border); }
+    .dd-shortcuts-table td:first-child { font-weight: 600; white-space: nowrap; }
+    .dd-shortcuts-table td:last-child { color: var(--text-secondary); }
+    .dd-shortcuts-modal .dd-kbd { display: inline-block; background: var(--bg-input); border: 1px solid var(--border); border-radius: 4px; padding: 0.15rem 0.45rem; font-size: 0.78rem; font-family: monospace; font-weight: 600; margin: 0 0.15rem; }
+    .dd-shortcuts-close { position: sticky; top: 0; float: right; background: var(--bg-input); border: none; border-radius: 6px; width: 32px; height: 32px; display: flex; align-items: center; justify-content: center; cursor: pointer; font-size: 1rem; color: var(--text-secondary); }
+    .dd-shortcuts-close:hover { color: var(--text); background: var(--border); }
+    .btn-undo, .btn-redo { background: transparent; color: #fff; border: 1.5px solid rgba(255,255,255,0.3); border-radius: 8px; width: 34px; height: 34px; display: inline-flex; align-items: center; justify-content: center; font-size: 1rem; cursor: pointer; transition: all 0.15s; flex-shrink: 0; opacity: 0.7; }
+    .btn-undo:hover, .btn-redo:hover { background: rgba(255,255,255,0.15); opacity: 1; }
+    .btn-undo:disabled, .btn-redo:disabled { opacity: 0.25; cursor: default; background: transparent; }
+    @media print { .dd-toast-container, .dd-shortcuts-overlay, .btn-shortcut-help, .btn-undo, .btn-redo { display: none !important; } }
+
+
+    /* DashDeck: Undo/Redo & Shortcuts */
+    .dd-toast-container { position: fixed; bottom: 1.5rem; right: 1.5rem; z-index: 9999; display: flex; flex-direction: column; gap: 0.5rem; pointer-events: none; }
+    .dd-toast { background: var(--text); color: var(--bg); padding: 0.7rem 1.1rem; border-radius: 8px; font-size: 0.85rem; font-weight: 500; box-shadow: var(--shadow-lg); display: flex; align-items: center; gap: 0.6rem; animation: ddSlideIn 0.25s ease-out; pointer-events: auto; max-width: 380px; }
+    .dd-toast.fade-out { animation: ddSlideOut 0.3s ease-in forwards; }
+    @keyframes ddSlideIn { from { opacity: 0; transform: translateX(40px); } to { opacity: 1; transform: translateX(0); } }
+    @keyframes ddSlideOut { from { opacity: 1; transform: translateX(0); } to { opacity: 0; transform: translateX(40px); } }
+    .dd-toast .dd-toast-icon { font-size: 1.1rem; flex-shrink: 0; }
+    .btn-shortcut-help { background: transparent; color: #fff; border: 1.5px solid rgba(255,255,255,0.3); border-radius: 50%; width: 32px; height: 32px; display: inline-flex; align-items: center; justify-content: center; font-size: 0.85rem; font-weight: 700; cursor: pointer; transition: all 0.15s; flex-shrink: 0; }
+    .btn-shortcut-help:hover { background: rgba(255,255,255,0.15); border-color: rgba(255,255,255,0.6); }
+    .dd-shortcuts-overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.55); z-index: 1000; align-items: center; justify-content: center; padding: 1rem; }
+    .dd-shortcuts-overlay.active { display: flex; }
+    .dd-shortcuts-modal { background: var(--bg); border-radius: 12px; padding: 1.75rem; max-width: 600px; width: 100%; max-height: 85vh; overflow-y: auto; box-shadow: var(--shadow-lg); }
+    .dd-shortcuts-modal h2 { font-size: 1.2rem; margin-bottom: 1rem; display: flex; align-items: center; gap: 0.5rem; }
+    .dd-shortcuts-modal h3 { font-size: 0.95rem; margin: 1.25rem 0 0.6rem; color: var(--accent); }
+    .dd-shortcuts-table { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
+    .dd-shortcuts-table td { padding: 0.5rem 0.75rem; border-bottom: 1px solid var(--border); }
+    .dd-shortcuts-table td:first-child { font-weight: 600; white-space: nowrap; }
+    .dd-shortcuts-table td:last-child { color: var(--text-secondary); }
+    .dd-shortcuts-modal .dd-kbd { display: inline-block; background: var(--bg-input); border: 1px solid var(--border); border-radius: 4px; padding: 0.15rem 0.45rem; font-size: 0.78rem; font-family: monospace; font-weight: 600; margin: 0 0.15rem; }
+    .dd-shortcuts-close { position: sticky; top: 0; float: right; background: var(--bg-input); border: none; border-radius: 6px; width: 32px; height: 32px; display: flex; align-items: center; justify-content: center; cursor: pointer; font-size: 1rem; color: var(--text-secondary); }
+    .dd-shortcuts-close:hover { color: var(--text); background: var(--border); }
+    .btn-undo, .btn-redo { background: transparent; color: #fff; border: 1.5px solid rgba(255,255,255,0.3); border-radius: 8px; width: 34px; height: 34px; display: inline-flex; align-items: center; justify-content: center; font-size: 1rem; cursor: pointer; transition: all 0.15s; flex-shrink: 0; opacity: 0.7; }
+    .btn-undo:hover, .btn-redo:hover { background: rgba(255,255,255,0.15); opacity: 1; }
+    .btn-undo:disabled, .btn-redo:disabled { opacity: 0.25; cursor: default; background: transparent; }
+    @media print { .dd-toast-container, .dd-shortcuts-overlay, .btn-shortcut-help, .btn-undo, .btn-redo { display: none !important; } }
+
+
+</style>
+</head>
+<body>
+
+<header class="header">
+  <h1>📦 Inventory Tracker</h1>
+  <div class="header-actions">
+    <button class="btn btn-outline btn-sm" onclick="toggleTheme()" id="themeBtn">🌙 Dark</button>
+    <button class="btn btn-outline btn-sm" onclick="oS()" title="Settings">⚙️</button>
+    <button class="btn btn-outline btn-sm" onclick="eD()" title="Export Data">📤</button>
+    <button class="btn btn-outline btn-sm" onclick="iD()" title="Import Data">📥</button>
+    <button class="btn btn-outline btn-sm" onclick="window.print()">🖨 Print</button>
+    <button class="btn btn-outline btn-sm" onclick="downloadTemplate()">⬇ Download</button>
+    <button class="btn btn-primary btn-sm" onclick="openModal('new')">+ Add Item</button>
+    </div>
+</header>
+
+<main>
+  <div class="summary-bar" id="summaryBar"></div>
+
+  <div class="filters">
+    <select id="categoryFilter" onchange="render()">
+      <option value="all">All Categories</option>
+    </select>
+    <input type="text" id="searchInput" placeholder="Search name, SKU..." oninput="render()">
+    <button class="btn btn-ghost btn-sm" onclick="exportCSV()">📥 Export CSV</button>
+  </div>
+
+  <div id="inventoryList"></div>
+</main>
+
+<div class="modal-overlay" id="modalOverlay">
+  <div class="modal" id="modalContent">
+      <button class="btn-undo" onclick="ddUndo()" title="Undo (Ctrl+Z)" id="ddUndoBtn" disabled>↩</button>
+      <button class="btn-redo" onclick="ddRedo()" title="Redo (Ctrl+Y)" id="ddRedoBtn" disabled>↪</button>
+      <button class="btn-shortcut-help" onclick="ddShowShortcuts()" title="Keyboard Shortcuts (?)">?</button>
+    </div>
+</div>
+
+<footer>Built with <span>DashDeck</span> — Inventory Tracker</footer>
+
+<script>
+const STORAGE_KEY = 'dashdeck_inventory';
+
+function getItems() {
+  try { return JSON.parse(localStorage.getItem(STORAGE_KEY)) || []; }
+  catch { return []; }
+}
+
+function saveItems(items) {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(items));
+}
+
+function generateId() { return 'item_' + Date.now() + '_' + Math.random().toString(36).slice(2,7); }
+
+function openModal(mode, itemId) {
+  const overlay = document.getElementById('modalOverlay');
+  const content = document.getElementById('modalContent');
+  const item = mode === 'edit' ? getItems().find(i => i.id === itemId) : null;
+
+  content.innerHTML = `
+    <h2>${mode === 'new' ? 'Add Inventory Item' : 'Edit Item'}</h2>
+    <div class="form-group"><label>Item Name</label><input id="itemName" value="${item ? escHtml(item.name) : ''}" placeholder="e.g. Widget A"></div>
+    <div class="form-row">
+      <div class="form-group"><label>SKU</label><input id="itemSKU" value="${item ? escHtml(item.sku) : ''}" placeholder="e.g. WDG-001"></div>
+      <div class="form-group"><label>Category</label>
+        <input id="itemCategory" list="categorySuggest" value="${item ? escHtml(item.category) : ''}" placeholder="e.g. Raw Materials">
+        <datalist id="categorySuggest"></datalist>
+      </div>
+    </div>
+    <div class="form-row-3">
+      <div class="form-group"><label>Quantity</label><input type="number" id="itemQty" value="${item ? item.qty : 0}" min="0"></div>
+      <div class="form-group"><label>Reorder Point</label><input type="number" id="itemReorder" value="${item ? item.reorderPoint : 10}" min="0"></div>
+      <div class="form-group"><label>Unit Price ($)</label><input type="number" id="itemPrice" value="${item ? item.price : 0}" min="0" step="0.01"></div>
+    </div>
+    <div style="display:flex;gap:0.5rem;justify-content:flex-end;margin-top:1rem;">
+      <button class="btn btn-ghost" onclick="closeModal()">Cancel</button>
+      <button class="btn btn-primary" onclick="saveItem('${mode}','${item ? item.id : ''}')">Save Item</button>
+    </div>
+  `;
+
+  // Populate category datalist
+  const items = getItems();
+  const cats = [...new Set(items.map(i => i.category).filter(Boolean))];
+  document.getElementById('categorySuggest').innerHTML = cats.map(c => `<option value="${escHtml(c)}">`).join('');
+
+  overlay.classList.add('active');
+  document.getElementById('itemName').focus();
+}
+
+function closeModal() {
+  document.getElementById('modalOverlay').classList.remove('active');
+}
+
+function saveItem(mode, id) {
+  const name = document.getElementById('itemName').value.trim();
+  if (!name) { alert('Please enter an item name.'); return; }
+  const sku = document.getElementById('itemSKU').value.trim();
+  const category = document.getElementById('itemCategory').value.trim();
+  const qty = parseInt(document.getElementById('itemQty').value) || 0;
+  const reorderPoint = parseInt(document.getElementById('itemReorder').value) || 0;
+  const price = parseFloat(document.getElementById('itemPrice').value) || 0;
+
+  const items = getItems();
+
+  if (mode === 'new') {
+    items.push({ id: generateId(), name, sku, category, qty, reorderPoint, price });
+  } else {
+    const idx = items.findIndex(i => i.id === id);
+    if (idx >= 0) items[idx] = { ...items[idx], name, sku, category, qty, reorderPoint, price };
+  }
+
+  saveItems(items);
+  closeModal();
+  render();
+}
+
+function deleteItem(id) {
+  const item = getItems().find(i => i.id === id);
+  if (!confirm(`Delete "${item.name}"?`)) return;
+  const items = getItems().filter(i => i.id !== id);
+  saveItems(items);
+  render();
+}
+
+function adjustQty(id, delta) {
+  const items = getItems();
+  const idx = items.findIndex(i => i.id === id);
+  if (idx >= 0) {
+    items[idx].qty = Math.max(0, (items[idx].qty || 0) + delta);
+    saveItems(items);
+    render();
+  }
+}
+
+let sortField = 'name';
+let sortDir = 'asc';
+
+function setSort(field) {
+  if (sortField === field) {
+    sortDir = sortDir === 'asc' ? 'desc' : 'asc';
+  } else {
+    sortField = field;
+    sortDir = 'asc';
+  }
+  render();
+}
+
+function getSortArrow(field) {
+  if (sortField !== field) return '';
+  return sortDir === 'asc' ? '▲' : '▼';
+}
+
+function render() {
+  let items = getItems();
+
+  // Filters
+  const catFilter = document.getElementById('categoryFilter').value;
+  const search = document.getElementById('searchInput').value.toLowerCase();
+
+  if (catFilter !== 'all') items = items.filter(i => i.category === catFilter);
+  if (search) items = items.filter(i => i.name.toLowerCase().includes(search) || (i.sku || '').toLowerCase().includes(search));
+
+  // Sort
+  items.sort((a, b) => {
+    let va, vb;
+    if (sortField === 'qty') { va = a.qty || 0; vb = b.qty || 0; }
+    else if (sortField === 'price') { va = a.price || 0; vb = b.price || 0; }
+    else if (sortField === 'value') { va = (a.qty||0)*(a.price||0); vb = (b.qty||0)*(b.price||0); }
+    else if (sortField === 'reorderPoint') { va = a.reorderPoint || 0; vb = b.reorderPoint || 0; }
+    else { va = (a[sortField] || '').toString().toLowerCase(); vb = (b[sortField] || '').toString().toLowerCase(); }
+    if (typeof va === 'string') return sortDir === 'asc' ? va.localeCompare(vb) : vb.localeCompare(va);
+    return sortDir === 'asc' ? va - vb : vb - va;
+  });
+
+  // Summary
+  const allItems = getItems();
+  const totalItems = allItems.length;
+  const totalValue = allItems.reduce((s, i) => s + (i.qty || 0) * (i.price || 0), 0);
+  const lowStockCount = allItems.filter(i => (i.qty || 0) <= (i.reorderPoint || 0)).length;
+  const totalQty = allItems.reduce((s, i) => s + (i.qty || 0), 0);
+
+  document.getElementById('summaryBar').innerHTML = `
+    <div class="summary-card"><div class="num">${totalItems}</div><div class="lbl">Total Items</div></div>
+    <div class="summary-card"><div class="num">${totalQty}</div><div class="lbl">Total Units</div></div>
+    <div class="summary-card total-value"><div class="num">$${totalValue.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2})}</div><div class="lbl">Total Value</div></div>
+    <div class="summary-card low-stock-card"><div class="num">${lowStockCount}</div><div class="lbl">Low Stock ⚠</div></div>
+  `;
+
+  // Update category filter
+  const categories = [...new Set(allItems.map(i => i.category).filter(Boolean))].sort();
+  const catSelect = document.getElementById('categoryFilter');
+  const currentVal = catSelect.value;
+  catSelect.innerHTML = '<option value="all">All Categories</option>' + categories.map(c => `<option value="${escHtml(c)}" ${c === currentVal ? 'selected' : ''}>${escHtml(c)}</option>`).join('');
+
+  // Table
+  if (items.length === 0) {
+    document.getElementById('inventoryList').innerHTML = `
+      <div class="empty-state">
+        <h3>📭 No items found</h3>
+        <p>Add your first inventory item to get started.</p>
+      </div>`;
+    return;
+  }
+
+  document.getElementById('inventoryList').innerHTML = `
+    <div style="overflow-x:auto;">
+    <table>
+      <thead><tr>
+        <th onclick="setSort('name')">Item <span class="sort-arrow">${getSortArrow('name')}</span></th>
+        <th onclick="setSort('sku')">SKU <span class="sort-arrow">${getSortArrow('sku')}</span></th>
+        <th onclick="setSort('category')">Category <span class="sort-arrow">${getSortArrow('category')}</span></th>
+        <th onclick="setSort('qty')">Qty <span class="sort-arrow">${getSortArrow('qty')}</span></th>
+        <th onclick="setSort('reorderPoint')">Reorder Pt <span class="sort-arrow">${getSortArrow('reorderPoint')}</span></th>
+        <th onclick="setSort('price')">Unit Price <span class="sort-arrow">${getSortArrow('price')}</span></th>
+        <th onclick="setSort('value')">Total Value <span class="sort-arrow">${getSortArrow('value')}</span></th>
+        <th>Actions</th>
+      </tr></thead>
+      <tbody>
+        ${items.map(item => {
+          const isLow = (item.qty || 0) <= (item.reorderPoint || 0);
+          const value = (item.qty || 0) * (item.price || 0);
+          return `
+            <tr class="${isLow ? 'low-stock' : ''}">
+              <td><strong>${escHtml(item.name)}</strong>${isLow ? ' <span class="low-stock-badge">Low</span>' : ''}</td>
+              <td>${escHtml(item.sku || '—')}</td>
+              <td>${escHtml(item.category || '—')}</td>
+              <td>
+                <span class="qty-controls">
+                  <button class="btn btn-ghost btn-xs" onclick="adjustQty('${item.id}',-10)">−10</button>
+                  <button class="btn btn-ghost btn-xs" onclick="adjustQty('${item.id}',-1)">−</button>
+                  <span class="qty-value">${item.qty || 0}</span>
+                  <button class="btn btn-ghost btn-xs" onclick="adjustQty('${item.id}',1)">+</button>
+                  <button class="btn btn-ghost btn-xs" onclick="adjustQty('${item.id}',10)">+10</button>
+                </span>
+              </td>
+              <td>${item.reorderPoint || 0}</td>
+              <td>$${(item.price || 0).toFixed(2)}</td>
+              <td><strong>$${value.toFixed(2)}</strong></td>
+              <td class="action-cell">
+                <button class="btn btn-ghost btn-sm" onclick="openModal('edit','${item.id}')" title="Edit">✏️</button>
+                <button class="btn btn-danger btn-sm" onclick="deleteItem('${item.id}')" title="Delete">🗑</button>
+              </td>
+            </tr>
+          `;
+        }).join('')}
+      </tbody>
+    </table>
+    </div>
+  `;
+}
+
+function exportCSV() {
+  const items = getItems();
+  if (items.length === 0) { alert('No items to export.'); return; }
+
+  const headers = ['Name','SKU','Category','Quantity','Reorder Point','Unit Price','Total Value'];
+  const rows = items.map(i => [
+    `"${(i.name || '').replace(/"/g,'""')}"`,
+    `"${(i.sku || '').replace(/"/g,'""')}"`,
+    `"${(i.category || '').replace(/"/g,'""')}"`,
+    i.qty || 0,
+    i.reorderPoint || 0,
+    (i.price || 0).toFixed(2),
+    ((i.qty||0)*(i.price||0)).toFixed(2)
+  ].join(','));
+
+  const csv = '\uFEFF' + headers.join(',') + '\n' + rows.join('\n');
+  const blob = new Blob([csv], {type: 'text/csv;charset=utf-8;'});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = 'dashdeck-inventory-export.csv';
+  a.click();
+  URL.revokeObjectURL(url);
+}
+
+function escHtml(s) {
+  return (s || '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+function toggleTheme() {
+  const html = document.documentElement;
+  const isLight = html.getAttribute('data-theme') === 'light';
+  html.setAttribute('data-theme', isLight ? 'dark' : 'light');
+  document.getElementById('themeBtn').textContent = isLight ? '☀️ Light' : '🌙 Dark';
+  localStorage.setItem('dashdeck_theme', isLight ? 'dark' : 'light');
+  aas();
+}
+
+function downloadTemplate() {
+  aas();
+  const html = document.documentElement.outerHTML;
+  const blob = new Blob(['<!DOCTYPE html>\n' + html], {type: 'text/html'});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = 'dashdeck-inventory-tracker.html'; a.click();
+  URL.revokeObjectURL(url);
+}
+
+(function() {
+  const saved = localStorage.getItem('dashdeck_theme');
+  if (saved === 'dark') {
+    document.documentElement.setAttribute('data-theme', 'dark');
+    document.getElementById('themeBtn').textContent = '☀️ Light';
+  }
+  aas();
+  render();
+})();
+
+const SK='dashdeck_settings';
+const PC=[{n:'Navy',v:'#1e3a5f'},{n:'Teal',v:'#0d9488'},{n:'Emerald',v:'#059669'},{n:'Burgundy',v:'#9d174d'},{n:'Slate',v:'#475569'},{n:'Charcoal',v:'#1e293b'}];
+function gs(){try{return JSON.parse(localStorage.getItem(SK))||{}}catch(e){return{}}}
+function ss(s){localStorage.setItem(SK,JSON.stringify(s))}
+function apc(c){var r=document.documentElement,d=r.getAttribute('data-theme')==='dark';r.style.setProperty('--primary',c);r.style.setProperty('--primary-light',d?lc(c,0.3):c);r.style.setProperty('--accent',d?lc(c,0.15):c)}
+function lc(h,a){var n=parseInt(h.replace('#',''),16),rr=Math.min(255,(n>>16)+Math.round(255*a)),gg=Math.min(255,((n>>8)&0xFF)+Math.round(255*a)),bb=Math.min(255,(n&0xFF)+Math.round(255*a));return'#'+((rr<<16)|(gg<<8)|bb).toString(16).padStart(6,'0')}
+function uf(){var s=gs(),f=document.querySelector('footer');if(f&&s.companyName){var sp=f.querySelector('span');if(sp){sp.textContent=s.companyName;if(f.innerHTML.indexOf('· Powered')===-1)f.innerHTML=f.innerHTML.replace(/<\/footer>/,' · Powered by DashDeck</footer>')}}}
+function aas(){var s=gs();if(s.primaryColor)apc(s.primaryColor);uf()}
+function oS(){var o=document.getElementById('settingsOverlay'),s=gs();document.getElementById('settingsCompany').value=s.companyName||'';rCS(s.primaryColor);o.classList.add('active')}
+function cS(){var s=gs();s.companyName=document.getElementById('settingsCompany').value.trim();var w=document.querySelector('.color-swatch.active');if(w)s.primaryColor=w.dataset.color;ss(s);document.getElementById('settingsOverlay').classList.remove('active');aas();render()}
+function rSt(){localStorage.removeItem(SK);var r=document.documentElement,d=r.getAttribute('data-theme')==='dark';r.style.setProperty('--primary',d?'#3b82f6':'#1e3a5f');r.style.setProperty('--primary-light',d?'#60a5fa':'#2563eb');r.style.setProperty('--accent',d?'#3b82f6':'#3b82f6');var f=document.querySelector('footer');if(f)f.innerHTML=f.innerHTML.replace(/Built by.*?<\/footer>/,'Built with <span>DashDeck</span></footer>');document.getElementById('settingsOverlay').classList.remove('active');render()}
+function rCS(a){var c=document.getElementById('colorSwatches');c.innerHTML='';PC.forEach(function(p){var s=document.createElement('span');s.className='color-swatch'+(p.v===a?' active':'');s.dataset.color=p.v;s.style.background=p.v;s.title=p.n;s.onclick=function(){document.querySelectorAll('.color-swatch').forEach(function(x){x.classList.remove('active')});s.classList.add('active')};c.appendChild(s)})}
+var TN='inventory-tracker',TV=1;
+function eD(){var d={};Object.keys(localStorage).filter(function(k){return k.startsWith('dashdeck_')&&k!==SK&&k!=='dashdeck_theme'&&k!=='dashdeck_timer_state'}).forEach(function(k){try{d[k]=JSON.parse(localStorage.getItem(k))}catch(e){d[k]=localStorage.getItem(k)}});var o={version:TV,template:TN,exportedAt:new Date().toISOString(),data:d};var b=new Blob([JSON.stringify(o,null,2)],{type:'application/json'});var u=URL.createObjectURL(b);var a=document.createElement('a');a.href=u;a.download=TN+'-backup-'+new Date().toISOString().split('T')[0]+'.json';a.click();URL.revokeObjectURL(u)}
+function iD(){var inp=document.createElement('input');inp.type='file';inp.accept='.json';inp.onchange=function(e){var f=e.target.files[0];if(!f)return;var r=new FileReader();r.onload=function(ev){try{var o=JSON.parse(ev.target.result);if(!o.version||!o.data){alert('Invalid backup file.');return}if(!confirm('This will replace all current data. Continue?'))return;Object.entries(o.data).forEach(function(e){localStorage.setItem(e[0],typeof e[1]==='string'?e[1]:JSON.stringify(e[1]))});alert('Data imported!');render()}catch(err){alert('Error: '+err.message)}};r.readAsText(f)};inp.click()}
+
+</script>
+
+<script>
+// ===== DashDeck Undo/Redo + Keyboard Shortcuts v4 =====
+(function() {
+  var TN = "inventory-tracker";
+  var storageKeys = ["dashdeck_inventory"];
+  var UNDO_KEY = 'dashdeck_undo_' + TN;
+  var MAX_UNDO = 20;
+  var isMac = /Mac|iPod|iPhone|iPad/.test(navigator.platform || ((navigator.userAgentData && navigator.userAgentData.platform) || ''));
+  var modKey = isMac ? 'Cmd' : 'Ctrl';
+  var undoStack = [];
+  var redoStack = [];
+  var ignoreNextSave = false;
+  var tsc = [{"keys":["+"],"desc":"Increase selected item quantity"},{"keys":["-"],"desc":"Decrease selected item quantity"}];
+  var addNewTrigger = document.querySelector('.header-actions .btn-accent, .header-actions .btn-primary')?.click();
+  var searchInputId = searchInput;
+
+  function loadUndoStack() {
+    try { 
+      var d = JSON.parse(sessionStorage.getItem(UNDO_KEY));
+      if (d && Array.isArray(d.stack)) undoStack = d.stack;
+      redoStack = [];
+    } catch(e) { undoStack = []; redoStack = []; }
+  }
+
+  function saveUndoStack() {
+    try { sessionStorage.setItem(UNDO_KEY, JSON.stringify({ stack: undoStack })); } catch(e) {}
+  }
+
+  function statesEqual(a, b) {
+    var ka = Object.keys(a);
+    if (ka.length !== Object.keys(b).length) return false;
+    for (var i = 0; i < ka.length; i++) {
+      if (a[ka[i]] !== b[ka[i]]) return false;
+    }
+    return true;
+  }
+
+  function ddCaptureState(desc) {
+    if (ignoreNextSave) { ignoreNextSave = false; return; }
+    var state = {};
+    storageKeys.forEach(function(k) { state[k] = localStorage.getItem(k); });
+    if (undoStack.length > 0 && statesEqual(undoStack[undoStack.length - 1].state, state)) return;
+    undoStack.push({ desc: desc || 'Change', state: state, ts: Date.now() });
+    if (undoStack.length > MAX_UNDO) undoStack.shift();
+    redoStack = [];
+    saveUndoStack();
+    ddUpdateButtons();
+  }
+
+  function ddRestoreState(entry, fromRedo) {
+    ignoreNextSave = true;
+    storageKeys.forEach(function(k) {
+      if (entry.state[k] !== undefined && entry.state[k] !== null) {
+        localStorage.setItem(k, entry.state[k]);
+      } else {
+        localStorage.removeItem(k);
+      }
+    });
+    if (typeof render === 'function') render();
+    ddUpdateButtons();
+    ddToast((fromRedo ? 'Redo' : 'Undo') + ': ' + (entry.desc || 'change'));
+    setTimeout(function(){ ignoreNextSave = false; }, 100);
+  }
+
+  window.ddUndo = function() {
+    if (undoStack.length === 0) return;
+    var current = {};
+    storageKeys.forEach(function(k) { current[k] = localStorage.getItem(k); });
+    redoStack.push({ desc: undoStack[undoStack.length-1].desc, state: current, ts: Date.now() });
+    var entry = undoStack.pop();
+    ddRestoreState(entry, false);
+    saveUndoStack();
+  };
+
+  window.ddRedo = function() {
+    if (redoStack.length === 0) return;
+    var entry = redoStack.pop();
+    var current = {};
+    storageKeys.forEach(function(k) { current[k] = localStorage.getItem(k); });
+    undoStack.push({ desc: entry.desc, state: current, ts: Date.now() });
+    ddRestoreState(entry, true);
+    saveUndoStack();
+  };
+
+  window.ddPushUndo = function(desc) { ddCaptureState(desc); };
+
+  function ddUpdateButtons() {
+    var ub = document.getElementById('ddUndoBtn');
+    var rb = document.getElementById('ddRedoBtn');
+    if (ub) ub.disabled = undoStack.length === 0;
+    if (rb) rb.disabled = redoStack.length === 0;
+  }
+
+  function ddToast(msg) {
+    var container = document.getElementById('ddToastContainer');
+    if (!container) return;
+    var toast = document.createElement('div');
+    toast.className = 'dd-toast';
+    toast.innerHTML = '<span class="dd-toast-icon">↩</span><span>' + (msg||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;') + '</span>';
+    container.appendChild(toast);
+    setTimeout(function() {
+      toast.classList.add('fade-out');
+      setTimeout(function() { if (toast.parentNode) toast.remove(); }, 350);
+    }, 2500);
+  }
+
+  // Intercept localStorage changes for auto-undo
+  var _origSetItem = localStorage.setItem;
+  localStorage.setItem = function(key, value) {
+    if (storageKeys.indexOf(key) !== -1 && !ignoreNextSave) {
+      var old = localStorage.getItem(key);
+      if (old !== value) {
+        var state = {};
+        storageKeys.forEach(function(k) { state[k] = k === key ? old : localStorage.getItem(k); });
+        if (undoStack.length === 0 || !statesEqual(undoStack[undoStack.length-1].state, state)) {
+          undoStack.push({ desc: 'Updated ' + key.replace('dashdeck_',''), state: state, ts: Date.now() });
+          if (undoStack.length > MAX_UNDO) undoStack.shift();
+          redoStack = [];
+          saveUndoStack();
+          ddUpdateButtons();
+        }
+      }
+    }
+    return _origSetItem.call(localStorage, key, value);
+  };
+
+  // ===== Keyboard Shortcuts =====
+  function isEditable(el) {
+    if (!el) return false;
+    var tag = el.tagName;
+    if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return true;
+    if (el.isContentEditable) return true;
+    return false;
+  }
+
+  document.addEventListener('keydown', function(e) {
+    if (isEditable(e.target)) return;
+    var ctrl = e.ctrlKey || e.metaKey;
+    var shift = e.shiftKey;
+    var key = e.key;
+
+    if (ctrl && !shift && (key === 'n' || key === 'N')) {
+      e.preventDefault();
+      if (addNewTrigger) { try { eval(addNewTrigger); } catch(ex) {} }
+    }
+    if (ctrl && !shift && (key === 's' || key === 'S')) {
+      e.preventDefault();
+      if (searchInputId) { var si = document.getElementById(searchInputId); if (si) { si.focus(); si.select(); } }
+    }
+    if (ctrl && !shift && (key === 'e' || key === 'E')) {
+      e.preventDefault();
+      if (typeof eD === 'function') eD();
+    }
+    if (ctrl && !shift && (key === 'i' || key === 'I')) {
+      e.preventDefault();
+      if (typeof iD === 'function') iD();
+    }
+    if (ctrl && !shift && (key === 'd' || key === 'D')) {
+      e.preventDefault();
+      if (typeof downloadTemplate === 'function') downloadTemplate();
+    }
+    if (ctrl && !shift && (key === 'p' || key === 'P')) {
+      e.preventDefault();
+      window.print();
+    }
+    if (ctrl && !shift && (key === 'z' || key === 'Z')) {
+      e.preventDefault();
+      window.ddUndo();
+    }
+    if ((ctrl && !shift && (key === 'y' || key === 'Y')) || (ctrl && shift && (key === 'z' || key === 'Z'))) {
+      e.preventDefault();
+      window.ddRedo();
+    }
+    if (!ctrl && !shift && key === '?') {
+      e.preventDefault();
+      ddShowShortcuts();
+    }
+
+    // Template-specific shortcuts
+    for (var i = 0; i < tsc.length; i++) {
+      var sc = tsc[i];
+      if (sc.keys.length === 1 && sc.keys[0] === 'Space') {
+        if (!ctrl && !shift && key === ' ') {
+          e.preventDefault();
+          var tb = document.querySelector('.btn-timer');
+          if (tb) tb.click();
+        }
+      } else if (sc.keys.length === 3 && sc.keys[0] === 'Ctrl' && sc.keys[1] === 'Shift' && sc.keys[2] === 'N') {
+        if (ctrl && shift && (key === 'n' || key === 'N')) {
+          e.preventDefault();
+          if (addNewTrigger) { try { eval(addNewTrigger); } catch(ex) {} }
+        }
+      } else if (sc.keys.length === 1 && (sc.keys[0] === '+' || sc.keys[0] === '-')) {
+        if (!ctrl && !shift && key === sc.keys[0]) {
+          e.preventDefault();
+          var dir = sc.keys[0] === '+' ? 1 : -1;
+          var selRow = document.querySelector('tr.selected, tr.active, .item-row.selected, .item-row.active, tr:hover');
+          if (selRow) {
+            var qtyEl = selRow.querySelector('input[type="number"]');
+            if (qtyEl) {
+              var v = parseInt(qtyEl.value) || 0;
+              qtyEl.value = Math.max(0, v + dir);
+              qtyEl.dispatchEvent(new Event('input', {bubbles: true}));
+              qtyEl.dispatchEvent(new Event('change', {bubbles: true}));
+            }
+          }
+        }
+      }
+    }
+  });
+
+  // ===== Shortcuts Help Overlay =====
+  window.ddShowShortcuts = function() {
+    var overlay = document.getElementById('ddShortcutsOverlay');
+    if (!overlay) return;
+    var globalTable = document.getElementById('ddGlobalShortcuts');
+    var scList = [
+      { key: modKey + '+N', desc: 'New / Add item' },
+      { key: modKey + '+S', desc: 'Focus search / filter' },
+      { key: modKey + '+E', desc: 'Export data (JSON)' },
+      { key: modKey + '+I', desc: 'Import data (JSON)' },
+      { key: modKey + '+D', desc: 'Download template' },
+      { key: modKey + '+P', desc: 'Print' },
+      { key: modKey + '+Z', desc: 'Undo last action' },
+      { key: modKey + '+Y', desc: 'Redo' },
+      { key: '?', desc: 'Show this help' },
+    ];
+    globalTable.innerHTML = scList.map(function(s) {
+      return '<tr><td>' + ddFormatKbd(s.key) + '</td><td>' + (s.desc||'').replace(/&/g,'&amp;').replace(/</g,'&lt;') + '</td></tr>';
+    }).join('');
+
+    var tmplTable = document.getElementById('ddTemplateShortcuts');
+    var tmplHeader = document.getElementById('ddTemplateHeader');
+    if (tsc.length > 0) {
+      tmplHeader.style.display = 'block';
+      tmplTable.innerHTML = tsc.map(function(s) {
+        var kd = Array.isArray(s.keys) ? s.keys.join('+') : s.keys;
+        return '<tr><td>' + ddFormatKbd(kd) + '</td><td>' + ((s.desc||s.action||'').replace(/&/g,'&amp;').replace(/</g,'&lt;')) + '</td></tr>';
+      }).join('');
+    } else {
+      tmplHeader.style.display = 'none';
+      tmplTable.innerHTML = '';
+    }
+    overlay.classList.add('active');
+  };
+
+  window.ddHideShortcuts = function() {
+    var overlay = document.getElementById('ddShortcutsOverlay');
+    if (overlay) overlay.classList.remove('active');
+  };
+
+  document.addEventListener('keydown', function(e) {
+    if (e.key === 'Escape') {
+      var overlay = document.getElementById('ddShortcutsOverlay');
+      if (overlay && overlay.classList.contains('active')) ddHideShortcuts();
+    }
+  });
+
+  function ddFormatKbd(keyStr) {
+    return keyStr.split('+').map(function(k) {
+      var label = k;
+      if (k === 'Ctrl' || k === 'Cmd') label = modKey;
+      else if (k === 'Shift') label = 'Shift';
+      else if (k === 'Space') label = 'Space';
+      return '<span class="dd-kbd">' + label + '</span>';
+    }).join(' + ');
+  }
+
+  // ===== Init =====
+  loadUndoStack();
+  ddUpdateButtons();
+})();
+</script>
+
+
+  <div class="dd-shortcuts-overlay" id="ddShortcutsOverlay" onclick="if(event.target===this)ddHideShortcuts()">
+    <div class="dd-shortcuts-modal">
+      <button class="dd-shortcuts-close" onclick="ddHideShortcuts()">✕</button>
+      <h2>⌨️ Keyboard Shortcuts</h2>
+      <h3>Global Shortcuts</h3>
+      <table class="dd-shortcuts-table" id="ddGlobalShortcuts"></table>
+      <h3 id="ddTemplateHeader" style="display:none">Template Shortcuts</h3>
+      <table class="dd-shortcuts-table" id="ddTemplateShortcuts"></table>
+    </div>
+  </div>
+  <div class="dd-toast-container" id="ddToastContainer"></div>
+</body>
+</html>

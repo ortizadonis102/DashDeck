@@ -1,0 +1,956 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Profit Calculator — DashDeck</title>
+<style>
+  :root {
+    --bg: #ffffff;
+    --bg-card: #f8fafc;
+    --bg-input: #f1f5f9;
+    --text: #0f172a;
+    --text-secondary: #475569;
+    --border: #e2e8f0;
+    --primary: #1e3a5f;
+    --primary-light: #2563eb;
+    --accent: #3b82f6;
+    --success: #10b981;
+    --warning: #f59e0b;
+    --danger: #ef4444;
+    --shadow: 0 1px 3px rgba(0,0,0,0.08);
+    --shadow-lg: 0 4px 12px rgba(0,0,0,0.1);
+    --chart-line: #3b82f6;
+    --chart-line2: #10b981;
+  }
+  [data-theme="dark"] {
+    --bg: #0f172a;
+    --bg-card: #1e293b;
+    --bg-input: #334155;
+    --text: #f1f5f9;
+    --text-secondary: #94a3b8;
+    --border: #334155;
+    --primary: #3b82f6;
+    --primary-light: #60a5fa;
+    --shadow: 0 1px 3px rgba(0,0,0,0.3);
+    --shadow-lg: 0 4px 12px rgba(0,0,0,0.4);
+    --chart-line: #60a5fa;
+    --chart-line2: #34d399;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.6;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+  }
+  .header {
+    background: var(--primary);
+    color: #fff;
+    padding: 1rem 1.5rem;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+  }
+  .header h1 { font-size: 1.4rem; font-weight: 700; }
+  .header-actions { display: flex; gap: 0.5rem; flex-wrap: wrap; }
+  .btn {
+    display: inline-flex; align-items: center; gap: 0.4rem;
+    padding: 0.5rem 1rem; border-radius: 8px; border: none;
+    font-size: 0.875rem; font-weight: 600; cursor: pointer;
+    transition: all 0.15s; white-space: nowrap;
+  }
+  .btn-primary { background: #fff; color: var(--primary); }
+  .btn-primary:hover { background: #e2e8f0; }
+  .btn-outline { background: transparent; color: #fff; border: 1.5px solid rgba(255,255,255,0.4); }
+  .btn-outline:hover { background: rgba(255,255,255,0.1); }
+  .btn-sm { padding: 0.35rem 0.75rem; font-size: 0.8rem; }
+  .btn-accent { background: var(--accent); color: #fff; }
+  .btn-accent:hover { opacity: 0.9; }
+  .btn-ghost { background: transparent; color: var(--text-secondary); border: 1px solid var(--border); }
+  .btn-ghost:hover { background: var(--bg-input); }
+  .btn-danger { background: var(--danger); color: #fff; }
+  .btn-danger:hover { opacity: 0.9; }
+  main { flex: 1; padding: 1.5rem; max-width: 1100px; margin: 0 auto; width: 100%; }
+
+  /* KPI Cards */
+  .kpi-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 1rem; margin-bottom: 1.5rem;
+  }
+  .kpi-card {
+    background: var(--bg-card); border-radius: 12px; padding: 1.25rem;
+    border: 1px solid var(--border); text-align: center;
+  }
+  .kpi-card .kpi-value { font-size: 1.8rem; font-weight: 700; }
+  .kpi-card .kpi-label { font-size: 0.8rem; color: var(--text-secondary); margin-top: 0.2rem; }
+  .kpi-card .kpi-sub { font-size: 0.75rem; color: var(--text-secondary); margin-top: 0.15rem; }
+  .kpi-card.revenue .kpi-value { color: var(--accent); }
+  .kpi-card.expenses .kpi-value { color: var(--danger); }
+  .kpi-card.gross .kpi-value { color: var(--success); }
+  .kpi-card.margin .kpi-value { color: var(--primary-light); }
+
+  /* Gauge */
+  .gauge-container {
+    display: flex; align-items: center; justify-content: center;
+    margin: 1rem 0;
+  }
+  .gauge {
+    position: relative; width: 160px; height: 160px;
+  }
+  .gauge canvas { width: 100%; height: 100%; }
+  .gauge-center {
+    position: absolute; inset: 0; display: flex;
+    align-items: center; justify-content: center;
+    flex-direction: column;
+  }
+  .gauge-center .gauge-val { font-size: 1.6rem; font-weight: 700; }
+  .gauge-center .gauge-label { font-size: 0.7rem; color: var(--text-secondary); }
+  .gauge-indicator {
+    margin-top: 0.5rem; padding: 0.2rem 0.75rem; border-radius: 12px;
+    font-size: 0.75rem; font-weight: 600;
+  }
+  .gauge-indicator.healthy { background: #d1fae5; color: #065f46; }
+  .gauge-indicator.warning { background: #fef3c7; color: #92400e; }
+  .gauge-indicator.danger { background: #fee2e2; color: #991b1b; }
+  [data-theme="dark"] .gauge-indicator.healthy { background: #064e3b; color: #6ee7b7; }
+  [data-theme="dark"] .gauge-indicator.warning { background: #78350f; color: #fcd34d; }
+  [data-theme="dark"] .gauge-indicator.danger { background: #7f1d1d; color: #fca5a5; }
+
+  .layout { display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem; }
+  @media (max-width: 768px) { .layout { grid-template-columns: 1fr; } }
+
+  .card {
+    background: var(--bg-card); border-radius: 10px; padding: 1.25rem;
+    border: 1px solid var(--border);
+  }
+  .card h2 { font-size: 1.1rem; margin-bottom: 1rem; display: flex; align-items: center; gap: 0.5rem; }
+
+  .form-inline {
+    display: flex; gap: 0.5rem; flex-wrap: wrap; align-items: end;
+    margin-bottom: 1rem; padding-bottom: 1rem; border-bottom: 1px solid var(--border);
+  }
+  .form-inline input, .form-inline select {
+    padding: 0.5rem 0.75rem; border: 1.5px solid var(--border);
+    border-radius: 8px; font-size: 0.85rem; background: var(--bg-input);
+    color: var(--text); outline: none;
+  }
+  .form-inline input:focus, .form-inline select:focus { border-color: var(--accent); }
+
+  .chart-container { margin-top: 1rem; position: relative; }
+  .chart-container canvas { width: 100%; height: 280px; }
+
+  table { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
+  th, td { padding: 0.6rem 0.75rem; text-align: left; border-bottom: 1px solid var(--border); }
+  th { background: var(--bg); font-weight: 600; color: var(--text-secondary); font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.05em; }
+  tr:hover td { background: var(--bg); }
+  td.positive { color: var(--success); font-weight: 600; }
+  td.negative { color: var(--danger); font-weight: 600; }
+
+  footer {
+    text-align: center; padding: 1rem; font-size: 0.8rem;
+    color: var(--text-secondary); border-top: 1px solid var(--border);
+  }
+  footer span { color: var(--accent); font-weight: 600; }
+  .empty-state {
+    text-align: center; padding: 2rem 1rem; color: var(--text-secondary);
+  }
+  .tag {
+    display: inline-block; padding: 0.15rem 0.5rem; border-radius: 10px;
+    font-size: 0.7rem; font-weight: 600; margin-left: 0.5rem;
+  }
+  .tag-up { background: #d1fae5; color: #065f46; }
+  .tag-down { background: #fee2e2; color: #991b1b; }
+  [data-theme="dark"] .tag-up { background: #064e3b; color: #6ee7b7; }
+  [data-theme="dark"] .tag-down { background: #7f1d1d; color: #fca5a5; }
+
+  @media (max-width: 768px) {
+    .form-inline { flex-direction: column; }
+    .form-inline input { width: 100%; }
+    .kpi-grid { grid-template-columns: 1fr 1fr; }
+  }
+
+    #settingsOverlay .modal{max-width:500px}
+    .settings-section{margin-bottom:1.25rem}
+    .settings-section h3{font-size:.9rem;font-weight:700;margin-bottom:.5rem;color:var(--text);display:flex;align-items:center;gap:.4rem}
+    .color-swatches{display:flex;gap:.5rem;flex-wrap:wrap}
+    .color-swatch{width:34px;height:34px;border-radius:50%;cursor:pointer;border:3px solid transparent;transition:all .15s;position:relative}
+    .color-swatch:hover{transform:scale(1.1)}
+    .color-swatch.active{border-color:var(--text);box-shadow:0 0 0 2px var(--bg)}
+    .color-swatch.active::after{content:'\2713';position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#fff;font-weight:700;font-size:.85rem;text-shadow:0 1px 2px rgba(0,0,0,.5)}
+
+    /* DashDeck: Undo/Redo & Shortcuts */
+    .dd-toast-container { position: fixed; bottom: 1.5rem; right: 1.5rem; z-index: 9999; display: flex; flex-direction: column; gap: 0.5rem; pointer-events: none; }
+    .dd-toast { background: var(--text); color: var(--bg); padding: 0.7rem 1.1rem; border-radius: 8px; font-size: 0.85rem; font-weight: 500; box-shadow: var(--shadow-lg); display: flex; align-items: center; gap: 0.6rem; animation: ddSlideIn 0.25s ease-out; pointer-events: auto; max-width: 380px; }
+    .dd-toast.fade-out { animation: ddSlideOut 0.3s ease-in forwards; }
+    @keyframes ddSlideIn { from { opacity: 0; transform: translateX(40px); } to { opacity: 1; transform: translateX(0); } }
+    @keyframes ddSlideOut { from { opacity: 1; transform: translateX(0); } to { opacity: 0; transform: translateX(40px); } }
+    .dd-toast .dd-toast-icon { font-size: 1.1rem; flex-shrink: 0; }
+    .btn-shortcut-help { background: transparent; color: #fff; border: 1.5px solid rgba(255,255,255,0.3); border-radius: 50%; width: 32px; height: 32px; display: inline-flex; align-items: center; justify-content: center; font-size: 0.85rem; font-weight: 700; cursor: pointer; transition: all 0.15s; flex-shrink: 0; }
+    .btn-shortcut-help:hover { background: rgba(255,255,255,0.15); border-color: rgba(255,255,255,0.6); }
+    .dd-shortcuts-overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.55); z-index: 1000; align-items: center; justify-content: center; padding: 1rem; }
+    .dd-shortcuts-overlay.active { display: flex; }
+    .dd-shortcuts-modal { background: var(--bg); border-radius: 12px; padding: 1.75rem; max-width: 600px; width: 100%; max-height: 85vh; overflow-y: auto; box-shadow: var(--shadow-lg); }
+    .dd-shortcuts-modal h2 { font-size: 1.2rem; margin-bottom: 1rem; display: flex; align-items: center; gap: 0.5rem; }
+    .dd-shortcuts-modal h3 { font-size: 0.95rem; margin: 1.25rem 0 0.6rem; color: var(--accent); }
+    .dd-shortcuts-table { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
+    .dd-shortcuts-table td { padding: 0.5rem 0.75rem; border-bottom: 1px solid var(--border); }
+    .dd-shortcuts-table td:first-child { font-weight: 600; white-space: nowrap; }
+    .dd-shortcuts-table td:last-child { color: var(--text-secondary); }
+    .dd-shortcuts-modal .dd-kbd { display: inline-block; background: var(--bg-input); border: 1px solid var(--border); border-radius: 4px; padding: 0.15rem 0.45rem; font-size: 0.78rem; font-family: monospace; font-weight: 600; margin: 0 0.15rem; }
+    .dd-shortcuts-close { position: sticky; top: 0; float: right; background: var(--bg-input); border: none; border-radius: 6px; width: 32px; height: 32px; display: flex; align-items: center; justify-content: center; cursor: pointer; font-size: 1rem; color: var(--text-secondary); }
+    .dd-shortcuts-close:hover { color: var(--text); background: var(--border); }
+    .btn-undo, .btn-redo { background: transparent; color: #fff; border: 1.5px solid rgba(255,255,255,0.3); border-radius: 8px; width: 34px; height: 34px; display: inline-flex; align-items: center; justify-content: center; font-size: 1rem; cursor: pointer; transition: all 0.15s; flex-shrink: 0; opacity: 0.7; }
+    .btn-undo:hover, .btn-redo:hover { background: rgba(255,255,255,0.15); opacity: 1; }
+    .btn-undo:disabled, .btn-redo:disabled { opacity: 0.25; cursor: default; background: transparent; }
+    @media print { .dd-toast-container, .dd-shortcuts-overlay, .btn-shortcut-help, .btn-undo, .btn-redo { display: none !important; } }
+
+
+    /* DashDeck: Undo/Redo & Shortcuts */
+    .dd-toast-container { position: fixed; bottom: 1.5rem; right: 1.5rem; z-index: 9999; display: flex; flex-direction: column; gap: 0.5rem; pointer-events: none; }
+    .dd-toast { background: var(--text); color: var(--bg); padding: 0.7rem 1.1rem; border-radius: 8px; font-size: 0.85rem; font-weight: 500; box-shadow: var(--shadow-lg); display: flex; align-items: center; gap: 0.6rem; animation: ddSlideIn 0.25s ease-out; pointer-events: auto; max-width: 380px; }
+    .dd-toast.fade-out { animation: ddSlideOut 0.3s ease-in forwards; }
+    @keyframes ddSlideIn { from { opacity: 0; transform: translateX(40px); } to { opacity: 1; transform: translateX(0); } }
+    @keyframes ddSlideOut { from { opacity: 1; transform: translateX(0); } to { opacity: 0; transform: translateX(40px); } }
+    .dd-toast .dd-toast-icon { font-size: 1.1rem; flex-shrink: 0; }
+    .btn-shortcut-help { background: transparent; color: #fff; border: 1.5px solid rgba(255,255,255,0.3); border-radius: 50%; width: 32px; height: 32px; display: inline-flex; align-items: center; justify-content: center; font-size: 0.85rem; font-weight: 700; cursor: pointer; transition: all 0.15s; flex-shrink: 0; }
+    .btn-shortcut-help:hover { background: rgba(255,255,255,0.15); border-color: rgba(255,255,255,0.6); }
+    .dd-shortcuts-overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.55); z-index: 1000; align-items: center; justify-content: center; padding: 1rem; }
+    .dd-shortcuts-overlay.active { display: flex; }
+    .dd-shortcuts-modal { background: var(--bg); border-radius: 12px; padding: 1.75rem; max-width: 600px; width: 100%; max-height: 85vh; overflow-y: auto; box-shadow: var(--shadow-lg); }
+    .dd-shortcuts-modal h2 { font-size: 1.2rem; margin-bottom: 1rem; display: flex; align-items: center; gap: 0.5rem; }
+    .dd-shortcuts-modal h3 { font-size: 0.95rem; margin: 1.25rem 0 0.6rem; color: var(--accent); }
+    .dd-shortcuts-table { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
+    .dd-shortcuts-table td { padding: 0.5rem 0.75rem; border-bottom: 1px solid var(--border); }
+    .dd-shortcuts-table td:first-child { font-weight: 600; white-space: nowrap; }
+    .dd-shortcuts-table td:last-child { color: var(--text-secondary); }
+    .dd-shortcuts-modal .dd-kbd { display: inline-block; background: var(--bg-input); border: 1px solid var(--border); border-radius: 4px; padding: 0.15rem 0.45rem; font-size: 0.78rem; font-family: monospace; font-weight: 600; margin: 0 0.15rem; }
+    .dd-shortcuts-close { position: sticky; top: 0; float: right; background: var(--bg-input); border: none; border-radius: 6px; width: 32px; height: 32px; display: flex; align-items: center; justify-content: center; cursor: pointer; font-size: 1rem; color: var(--text-secondary); }
+    .dd-shortcuts-close:hover { color: var(--text); background: var(--border); }
+    .btn-undo, .btn-redo { background: transparent; color: #fff; border: 1.5px solid rgba(255,255,255,0.3); border-radius: 8px; width: 34px; height: 34px; display: inline-flex; align-items: center; justify-content: center; font-size: 1rem; cursor: pointer; transition: all 0.15s; flex-shrink: 0; opacity: 0.7; }
+    .btn-undo:hover, .btn-redo:hover { background: rgba(255,255,255,0.15); opacity: 1; }
+    .btn-undo:disabled, .btn-redo:disabled { opacity: 0.25; cursor: default; background: transparent; }
+    @media print { .dd-toast-container, .dd-shortcuts-overlay, .btn-shortcut-help, .btn-undo, .btn-redo { display: none !important; } }
+
+
+</style>
+</head>
+<body>
+
+<header class="header">
+  <h1>📈 Profit Calculator</h1>
+  <div class="header-actions">
+    <button class="btn btn-outline btn-sm" onclick="toggleTheme()" id="themeBtn">🌙 Dark</button>
+    <button class="btn btn-outline btn-sm" onclick="oS()" title="Settings">⚙️</button>
+    <button class="btn btn-outline btn-sm" onclick="eD()" title="Export Data">📤</button>
+    <button class="btn btn-outline btn-sm" onclick="iD()" title="Import Data">📥</button>
+    <button class="btn btn-outline btn-sm" onclick="downloadTemplate()">⬇ Download</button>
+    </div>
+</header>
+
+<main>
+  <!-- KPI Cards -->
+  <div class="kpi-grid">
+    <div class="kpi-card revenue">
+      <div class="kpi-value" id="kpiRevenue">$0.00</div>
+      <div class="kpi-label">Total Revenue</div>
+    
+      <button class="btn-undo" onclick="ddUndo()" title="Undo (Ctrl+Z)" id="ddUndoBtn" disabled>↩</button>
+      <button class="btn-redo" onclick="ddRedo()" title="Redo (Ctrl+Y)" id="ddRedoBtn" disabled>↪</button>
+      <button class="btn-shortcut-help" onclick="ddShowShortcuts()" title="Keyboard Shortcuts (?)">?</button>
+    </div>
+    <div class="kpi-card expenses">
+      <div class="kpi-value" id="kpiExpenses">$0.00</div>
+      <div class="kpi-label">Total Expenses</div>
+    </div>
+    <div class="kpi-card gross">
+      <div class="kpi-value" id="kpiProfit">$0.00</div>
+      <div class="kpi-label">Net Profit</div>
+    </div>
+    <div class="kpi-card margin">
+      <div class="kpi-value" id="kpiMargin">0%</div>
+      <div class="kpi-label">Profit Margin</div>
+      <div class="kpi-sub" id="kpiMarginLabel"></div>
+    </div>
+  </div>
+
+  <!-- Gauge -->
+  <div class="card" style="margin-bottom:1.5rem;">
+    <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:1rem;">
+      <h2 style="margin-bottom:0;">🎯 Profit Margin Gauge</h2>
+      <div style="display:flex;gap:0.5rem;align-items:center;">
+        <span style="font-size:0.8rem;color:var(--text-secondary);">Latest Month:</span>
+        <select id="gaugeMonth" onchange="render()" style="padding:0.4rem 0.6rem;border:1.5px solid var(--border);border-radius:8px;font-size:0.85rem;background:var(--bg-input);color:var(--text);"></select>
+      </div>
+    </div>
+    <div class="gauge-container">
+      <div class="gauge">
+        <canvas id="gaugeCanvas" width="320" height="320"></canvas>
+        <div class="gauge-center">
+          <div class="gauge-val" id="gaugeValue">0%</div>
+          <div class="gauge-label">margin</div>
+          <div class="gauge-indicator" id="gaugeIndicator">—</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="layout">
+    <!-- Data Entry -->
+    <div class="card">
+      <h2>📝 Monthly Data Entry</h2>
+      <div class="form-inline">
+        <input type="month" id="entryMonth" style="min-width:140px">
+        <input type="number" id="entryRevenue" placeholder="Revenue ($)" step="0.01" min="0" style="min-width:110px">
+        <input type="number" id="entryExpenses" placeholder="Expenses ($)" step="0.01" min="0" style="min-width:110px">
+        <button class="btn btn-accent btn-sm" onclick="addEntry()">Save</button>
+      </div>
+      <h2>📅 Monthly History</h2>
+      <div id="historyTable"></div>
+    </div>
+
+    <!-- Trend Chart -->
+    <div class="card">
+      <h2>📊 Trend Over Time</h2>
+      <div class="chart-container">
+        <canvas id="trendCanvas"></canvas>
+      </div>
+      <div style="display:flex;gap:1.5rem;justify-content:center;margin-top:0.5rem;font-size:0.8rem;">
+        <span><span style="display:inline-block;width:12px;height:12px;border-radius:3px;background:var(--chart-line);margin-right:4px;vertical-align:middle;"></span> Revenue</span>
+        <span><span style="display:inline-block;width:12px;height:12px;border-radius:3px;background:var(--chart-line2);margin-right:4px;vertical-align:middle;"></span> Profit</span>
+      </div>
+    </div>
+  </div>
+</main>
+
+<footer>Built with <span>DashDeck</span> — Profit Calculator</footer>
+
+<script>
+const STORAGE_KEY = 'dashdeck_profits';
+var csym='$';
+
+function getData() {
+  try { return JSON.parse(localStorage.getItem(STORAGE_KEY)) || []; }
+  catch { return []; }
+}
+
+function saveData(data) {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+}
+
+function addEntry() {
+  const month = document.getElementById('entryMonth').value;
+  const revenue = parseFloat(document.getElementById('entryRevenue').value) || 0;
+  const expenses = parseFloat(document.getElementById('entryExpenses').value) || 0;
+
+  if (!month) { alert('Please select a month.'); return; }
+  if (revenue < 0 || expenses < 0) { alert('Values must be zero or positive.'); return; }
+
+  const data = getData();
+  const existing = data.findIndex(d => d.month === month);
+
+  if (existing >= 0) {
+    data[existing] = { month, revenue, expenses };
+  } else {
+    data.push({ month, revenue, expenses });
+  }
+
+  data.sort((a,b) => a.month.localeCompare(b.month));
+  saveData(data);
+
+  document.getElementById('entryRevenue').value = '';
+  document.getElementById('entryExpenses').value = '';
+  render();
+}
+
+function deleteEntry(month) {
+  const data = getData().filter(d => d.month !== month);
+  saveData(data);
+  render();
+}
+
+function drawGauge(margin) {
+  const canvas = document.getElementById('gaugeCanvas');
+  if (!canvas) return;
+  const ctx = canvas.getContext('2d');
+  const w = canvas.width, h = canvas.height;
+  const cx = w/2, cy = h/2 + 20;
+  const radius = 120;
+  ctx.clearRect(0, 0, w, h);
+
+  // Background arc
+  const startAngle = Math.PI;
+  const endAngle = 2 * Math.PI;
+
+  // Colored segments
+  const segments = [
+    { start: 0, end: 0.33, color: '#ef4444' },  // danger: 0-33%
+    { start: 0.33, end: 0.66, color: '#f59e0b' }, // warning: 33-66%
+    { start: 0.66, end: 1, color: '#10b981' }     // healthy: 66-100%
+  ];
+
+  segments.forEach(seg => {
+    ctx.beginPath();
+    ctx.arc(cx, cy, radius, startAngle + seg.start * Math.PI, startAngle + seg.end * Math.PI);
+    ctx.lineWidth = 28;
+    ctx.strokeStyle = seg.color;
+    ctx.stroke();
+  });
+
+  // Needle
+  const clampedMargin = Math.max(0, Math.min(100, margin));
+  const needleAngle = startAngle + (clampedMargin / 100) * Math.PI;
+  const needleLen = radius - 15;
+  const nx = cx + Math.cos(needleAngle) * needleLen;
+  const ny = cy + Math.sin(needleAngle) * needleLen;
+
+  ctx.beginPath();
+  ctx.moveTo(cx, cy);
+  ctx.lineTo(nx, ny);
+  ctx.lineWidth = 3;
+  ctx.strokeStyle = '#0f172a';
+  ctx.stroke();
+
+  // Center dot
+  ctx.beginPath();
+  ctx.arc(cx, cy, 10, 0, 2 * Math.PI);
+  ctx.fillStyle = '#0f172a';
+  ctx.fill();
+
+  // Labels
+  ctx.fillStyle = getComputedStyle(document.documentElement).getPropertyValue('--text-secondary').trim() || '#64748b';
+  ctx.font = '11px sans-serif';
+  ctx.textAlign = 'center';
+  ctx.fillText('0%', cx - radius + 10, cy + 18);
+  ctx.fillText('50%', cx, cy - radius + 5);
+  ctx.fillText('100%', cx + radius - 10, cy + 18);
+}
+
+function drawTrendChart(data) {
+  const canvas = document.getElementById('trendCanvas');
+  if (!canvas) return;
+  const container = canvas.parentElement;
+  canvas.width = container.clientWidth * 2;
+  canvas.height = 280 * 2;
+  canvas.style.width = container.clientWidth + 'px';
+  canvas.style.height = '280px';
+
+  const ctx = canvas.getContext('2d');
+  const w = canvas.width, h = canvas.height;
+  const pad = { top: 30, right: 30, bottom: 50, left: 70 };
+  const cw = w - pad.left - pad.right;
+  const ch = h - pad.top - pad.bottom;
+
+  ctx.clearRect(0, 0, w, h);
+
+  if (data.length === 0) {
+    ctx.fillStyle = getComputedStyle(document.documentElement).getPropertyValue('--text-secondary').trim() || '#64748b';
+    ctx.font = '28px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText('No data yet — add monthly entries to see trends', w/2, h/2);
+    return;
+  }
+
+  const maxVal = Math.max(
+    ...data.map(d => d.revenue),
+    ...data.map(d => d.revenue - d.expenses),
+    1
+  );
+
+  // Grid lines
+  ctx.strokeStyle = getComputedStyle(document.documentElement).getPropertyValue('--border').trim() || '#e2e8f0';
+  ctx.lineWidth = 1;
+  for (let i = 0; i <= 4; i++) {
+    const y = pad.top + (ch * i / 4);
+    ctx.beginPath();
+    ctx.moveTo(pad.left, y);
+    ctx.lineTo(w - pad.right, y);
+    ctx.stroke();
+
+    ctx.fillStyle = getComputedStyle(document.documentElement).getPropertyValue('--text-secondary').trim() || '#64748b';
+    ctx.font = '20px sans-serif';
+    ctx.textAlign = 'right';
+    ctx.fillText('$' + (maxVal * (4-i) / 4).toFixed(0), pad.left - 10, y + 7);
+  }
+
+  // X labels
+  ctx.textAlign = 'center';
+  const xStep = data.length > 1 ? cw / (data.length - 1) : cw;
+  data.forEach((d, i) => {
+    const x = pad.left + (data.length === 1 ? cw/2 : i * xStep);
+    ctx.fillText(formatMonth(d.month), x, h - pad.bottom + 30);
+  });
+
+  // Revenue line
+  drawLine(ctx, data, d => d.revenue, maxVal, pad, cw, ch, '#3b82f6', 4);
+
+  // Profit line
+  drawLine(ctx, data, d => Math.max(0, d.revenue - d.expenses), maxVal, pad, cw, ch, '#10b981', 4);
+
+  // Data points
+  data.forEach((d, i) => {
+    const x = pad.left + (data.length === 1 ? cw/2 : i * xStep);
+    const ry = pad.top + ch - (d.revenue / maxVal) * ch;
+    const py = pad.top + ch - (Math.max(0, d.revenue - d.expenses) / maxVal) * ch;
+
+    ctx.beginPath(); ctx.arc(x, ry, 6, 0, 2*Math.PI); ctx.fillStyle = '#3b82f6'; ctx.fill();
+    ctx.beginPath(); ctx.arc(x, py, 6, 0, 2*Math.PI); ctx.fillStyle = '#10b981'; ctx.fill();
+  });
+}
+
+function drawLine(ctx, data, getVal, maxVal, pad, cw, ch, color, width) {
+  if (data.length < 2) return;
+  ctx.beginPath();
+  ctx.strokeStyle = color;
+  ctx.lineWidth = width * 2;
+  ctx.lineJoin = 'round';
+  ctx.lineCap = 'round';
+
+  const xStep = cw / (data.length - 1);
+  data.forEach((d, i) => {
+    const x = pad.left + i * xStep;
+    const y = pad.top + ch - (getVal(d) / maxVal) * ch;
+    if (i === 0) ctx.moveTo(x, y);
+    else ctx.lineTo(x, y);
+  });
+  ctx.stroke();
+}
+
+function formatMonth(ym) {
+  const [y, m] = ym.split('-');
+  const months = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+  return months[parseInt(m)-1] + ' ' + y.slice(2);
+}
+
+function render() {
+  const data = getData();
+  document.getElementById('entryMonth').value = new Date().toISOString().slice(0,7);
+
+  // KPI totals
+  const totalRev = data.reduce((s,d) => s + d.revenue, 0);
+  const totalExp = data.reduce((s,d) => s + d.expenses, 0);
+  const totalProfit = totalRev - totalExp;
+  const avgMargin = totalRev > 0 ? (totalProfit / totalRev) * 100 : 0;
+
+  document.getElementById('kpiRevenue').textContent = '$' + totalRev.toFixed(2);
+  document.getElementById('kpiExpenses').textContent = '$' + totalExp.toFixed(2);
+  document.getElementById('kpiProfit').textContent = (totalProfit >= 0 ? '$' : '-$') + Math.abs(totalProfit).toFixed(2);
+  document.getElementById('kpiMargin').textContent = avgMargin.toFixed(1) + '%';
+
+  const marginLabel = document.getElementById('kpiMarginLabel');
+  if (avgMargin >= 20) marginLabel.textContent = '✅ Healthy';
+  else if (avgMargin >= 10) marginLabel.textContent = '⚠️ Watch closely';
+  else marginLabel.textContent = '🔴 Needs attention';
+
+  // Gauge
+  const gaugeMonth = document.getElementById('gaugeMonth');
+  gaugeMonth.innerHTML = data.map(d => `<option value="${d.month}">${formatMonth(d.month)}</option>`).join('');
+  if (data.length > 0 && !gaugeMonth.value) gaugeMonth.value = data[data.length-1].month;
+
+  const latestEntry = data.find(d => d.month === gaugeMonth.value);
+  let latestMargin = 0;
+  if (latestEntry && latestEntry.revenue > 0) {
+    latestMargin = ((latestEntry.revenue - latestEntry.expenses) / latestEntry.revenue) * 100;
+  }
+
+  document.getElementById('gaugeValue').textContent = latestMargin.toFixed(1) + '%';
+  const indicator = document.getElementById('gaugeIndicator');
+  if (latestMargin >= 20) {
+    indicator.textContent = 'Healthy';
+    indicator.className = 'gauge-indicator healthy';
+  } else if (latestMargin >= 10) {
+    indicator.textContent = 'Warning';
+    indicator.className = 'gauge-indicator warning';
+  } else {
+    indicator.textContent = 'Danger';
+    indicator.className = 'gauge-indicator danger';
+  }
+
+  drawGauge(latestMargin);
+  drawTrendChart(data);
+
+  // History table
+  const tableEl = document.getElementById('historyTable');
+  if (data.length === 0) {
+    tableEl.innerHTML = '<div class="empty-state"><p>No monthly data yet. Add your first entry above.</p></div>';
+  } else {
+    tableEl.innerHTML = `
+      <div style="overflow-x:auto;">
+      <table>
+        <thead><tr><th>Month</th><th>Revenue</th><th>Expenses</th><th>Profit</th><th>Margin</th><th></th></tr></thead>
+        <tbody>
+          ${data.map(d => {
+            const profit = d.revenue - d.expenses;
+            const margin = d.revenue > 0 ? ((profit / d.revenue) * 100) : 0;
+            const prev = data[data.indexOf(d) - 1];
+            let trend = '';
+            if (prev) {
+              const prevProfit = prev.revenue - prev.expenses;
+              if (profit > prevProfit) trend = '<span class="tag tag-up">▲</span>';
+              else if (profit < prevProfit) trend = '<span class="tag tag-down">▼</span>';
+            }
+            return `
+              <tr>
+                <td>${formatMonth(d.month)}</td>
+                <td>${csym}${d.revenue.toFixed(2)}</td>
+                <td>${csym}${d.expenses.toFixed(2)}</td>
+                <td class="${profit >= 0 ? 'positive' : 'negative'}">${(profit >= 0 ? '$' : '-$') + Math.abs(profit).toFixed(2)} ${trend}</td>
+                <td>${margin.toFixed(1)}%</td>
+                <td><button class="btn btn-danger btn-sm" onclick="deleteEntry('${d.month}')">🗑</button></td>
+              </tr>
+            `;
+          }).join('')}
+        </tbody>
+      </table>
+      </div>
+    `;
+  }
+}
+
+function escHtml(s) {
+  return (s || '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+function toggleTheme() {
+  const html = document.documentElement;
+  const isLight = html.getAttribute('data-theme') === 'light';
+  html.setAttribute('data-theme', isLight ? 'dark' : 'light');
+  document.getElementById('themeBtn').textContent = isLight ? '☀️ Light' : '🌙 Dark';
+  localStorage.setItem('dashdeck_theme', isLight ? 'dark' : 'light');
+  aas();
+  render();
+}
+
+function downloadTemplate() {
+  aas();
+  const html = document.documentElement.outerHTML;
+  const blob = new Blob(['<!DOCTYPE html>\n' + html], {type: 'text/html'});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = 'dashdeck-profit-calculator.html'; a.click();
+  URL.revokeObjectURL(url);
+}
+
+// Init
+(function() {
+  const saved = localStorage.getItem('dashdeck_theme');
+  if (saved === 'dark') {
+    document.documentElement.setAttribute('data-theme', 'dark');
+    document.getElementById('themeBtn').textContent = '☀️ Light';
+  }
+  aas();
+  render();
+})();
+
+const SK='dashdeck_settings';
+const PC=[{n:'Navy',v:'#1e3a5f'},{n:'Teal',v:'#0d9488'},{n:'Emerald',v:'#059669'},{n:'Burgundy',v:'#9d174d'},{n:'Slate',v:'#475569'},{n:'Charcoal',v:'#1e293b'}];
+function gs(){try{return JSON.parse(localStorage.getItem(SK))||{}}catch(e){return{}}}
+function ss(s){localStorage.setItem(SK,JSON.stringify(s))}
+function apc(c){var r=document.documentElement,d=r.getAttribute('data-theme')==='dark';r.style.setProperty('--primary',c);r.style.setProperty('--primary-light',d?lc(c,0.3):c);r.style.setProperty('--accent',d?lc(c,0.15):c)}
+function lc(h,a){var n=parseInt(h.replace('#',''),16),rr=Math.min(255,(n>>16)+Math.round(255*a)),gg=Math.min(255,((n>>8)&0xFF)+Math.round(255*a)),bb=Math.min(255,(n&0xFF)+Math.round(255*a));return'#'+((rr<<16)|(gg<<8)|bb).toString(16).padStart(6,'0')}
+function uf(){var s=gs(),f=document.querySelector('footer');if(f&&s.companyName){var sp=f.querySelector('span');if(sp){sp.textContent=s.companyName;if(f.innerHTML.indexOf('· Powered')===-1)f.innerHTML=f.innerHTML.replace(/<\/footer>/,' · Powered by DashDeck</footer>')}}}
+function aas(){var s=gs();if(s.primaryColor)apc(s.primaryColor);uf()}
+function oS(){var o=document.getElementById('settingsOverlay'),s=gs();document.getElementById('settingsCompany').value=s.companyName||'';rCS(s.primaryColor);o.classList.add('active')}
+function cS(){var s=gs();s.companyName=document.getElementById('settingsCompany').value.trim();var w=document.querySelector('.color-swatch.active');if(w)s.primaryColor=w.dataset.color;ss(s);document.getElementById('settingsOverlay').classList.remove('active');aas();render()}
+function rSt(){localStorage.removeItem(SK);var r=document.documentElement,d=r.getAttribute('data-theme')==='dark';r.style.setProperty('--primary',d?'#3b82f6':'#1e3a5f');r.style.setProperty('--primary-light',d?'#60a5fa':'#2563eb');r.style.setProperty('--accent',d?'#3b82f6':'#3b82f6');var f=document.querySelector('footer');if(f)f.innerHTML=f.innerHTML.replace(/Built by.*?<\/footer>/,'Built with <span>DashDeck</span></footer>');document.getElementById('settingsOverlay').classList.remove('active');render()}
+function rCS(a){var c=document.getElementById('colorSwatches');c.innerHTML='';PC.forEach(function(p){var s=document.createElement('span');s.className='color-swatch'+(p.v===a?' active':'');s.dataset.color=p.v;s.style.background=p.v;s.title=p.n;s.onclick=function(){document.querySelectorAll('.color-swatch').forEach(function(x){x.classList.remove('active')});s.classList.add('active')};c.appendChild(s)})}
+var TN='profit-calculator',TV=1;
+function eD(){var d={};Object.keys(localStorage).filter(function(k){return k.startsWith('dashdeck_')&&k!==SK&&k!=='dashdeck_theme'&&k!=='dashdeck_timer_state'}).forEach(function(k){try{d[k]=JSON.parse(localStorage.getItem(k))}catch(e){d[k]=localStorage.getItem(k)}});var o={version:TV,template:TN,exportedAt:new Date().toISOString(),data:d};var b=new Blob([JSON.stringify(o,null,2)],{type:'application/json'});var u=URL.createObjectURL(b);var a=document.createElement('a');a.href=u;a.download=TN+'-backup-'+new Date().toISOString().split('T')[0]+'.json';a.click();URL.revokeObjectURL(u)}
+function iD(){var inp=document.createElement('input');inp.type='file';inp.accept='.json';inp.onchange=function(e){var f=e.target.files[0];if(!f)return;var r=new FileReader();r.onload=function(ev){try{var o=JSON.parse(ev.target.result);if(!o.version||!o.data){alert('Invalid backup file.');return}if(!confirm('This will replace all current data. Continue?'))return;Object.entries(o.data).forEach(function(e){localStorage.setItem(e[0],typeof e[1]==='string'?e[1]:JSON.stringify(e[1]))});alert('Data imported!');render()}catch(err){alert('Error: '+err.message)}};r.readAsText(f)};inp.click()}
+
+</script>
+
+<script>
+// ===== DashDeck Undo/Redo + Keyboard Shortcuts v4 =====
+(function() {
+  var TN = "profit-calculator";
+  var storageKeys = ["dashdeck_profits"];
+  var UNDO_KEY = 'dashdeck_undo_' + TN;
+  var MAX_UNDO = 20;
+  var isMac = /Mac|iPod|iPhone|iPad/.test(navigator.platform || ((navigator.userAgentData && navigator.userAgentData.platform) || ''));
+  var modKey = isMac ? 'Cmd' : 'Ctrl';
+  var undoStack = [];
+  var redoStack = [];
+  var ignoreNextSave = false;
+  var tsc = [];
+  var addNewTrigger = document.querySelector('.header-actions .btn-accent, .header-actions .btn-primary')?.click();
+  var searchInputId = null;
+
+  function loadUndoStack() {
+    try { 
+      var d = JSON.parse(sessionStorage.getItem(UNDO_KEY));
+      if (d && Array.isArray(d.stack)) undoStack = d.stack;
+      redoStack = [];
+    } catch(e) { undoStack = []; redoStack = []; }
+  }
+
+  function saveUndoStack() {
+    try { sessionStorage.setItem(UNDO_KEY, JSON.stringify({ stack: undoStack })); } catch(e) {}
+  }
+
+  function statesEqual(a, b) {
+    var ka = Object.keys(a);
+    if (ka.length !== Object.keys(b).length) return false;
+    for (var i = 0; i < ka.length; i++) {
+      if (a[ka[i]] !== b[ka[i]]) return false;
+    }
+    return true;
+  }
+
+  function ddCaptureState(desc) {
+    if (ignoreNextSave) { ignoreNextSave = false; return; }
+    var state = {};
+    storageKeys.forEach(function(k) { state[k] = localStorage.getItem(k); });
+    if (undoStack.length > 0 && statesEqual(undoStack[undoStack.length - 1].state, state)) return;
+    undoStack.push({ desc: desc || 'Change', state: state, ts: Date.now() });
+    if (undoStack.length > MAX_UNDO) undoStack.shift();
+    redoStack = [];
+    saveUndoStack();
+    ddUpdateButtons();
+  }
+
+  function ddRestoreState(entry, fromRedo) {
+    ignoreNextSave = true;
+    storageKeys.forEach(function(k) {
+      if (entry.state[k] !== undefined && entry.state[k] !== null) {
+        localStorage.setItem(k, entry.state[k]);
+      } else {
+        localStorage.removeItem(k);
+      }
+    });
+    if (typeof render === 'function') render();
+    ddUpdateButtons();
+    ddToast((fromRedo ? 'Redo' : 'Undo') + ': ' + (entry.desc || 'change'));
+    setTimeout(function(){ ignoreNextSave = false; }, 100);
+  }
+
+  window.ddUndo = function() {
+    if (undoStack.length === 0) return;
+    var current = {};
+    storageKeys.forEach(function(k) { current[k] = localStorage.getItem(k); });
+    redoStack.push({ desc: undoStack[undoStack.length-1].desc, state: current, ts: Date.now() });
+    var entry = undoStack.pop();
+    ddRestoreState(entry, false);
+    saveUndoStack();
+  };
+
+  window.ddRedo = function() {
+    if (redoStack.length === 0) return;
+    var entry = redoStack.pop();
+    var current = {};
+    storageKeys.forEach(function(k) { current[k] = localStorage.getItem(k); });
+    undoStack.push({ desc: entry.desc, state: current, ts: Date.now() });
+    ddRestoreState(entry, true);
+    saveUndoStack();
+  };
+
+  window.ddPushUndo = function(desc) { ddCaptureState(desc); };
+
+  function ddUpdateButtons() {
+    var ub = document.getElementById('ddUndoBtn');
+    var rb = document.getElementById('ddRedoBtn');
+    if (ub) ub.disabled = undoStack.length === 0;
+    if (rb) rb.disabled = redoStack.length === 0;
+  }
+
+  function ddToast(msg) {
+    var container = document.getElementById('ddToastContainer');
+    if (!container) return;
+    var toast = document.createElement('div');
+    toast.className = 'dd-toast';
+    toast.innerHTML = '<span class="dd-toast-icon">↩</span><span>' + (msg||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;') + '</span>';
+    container.appendChild(toast);
+    setTimeout(function() {
+      toast.classList.add('fade-out');
+      setTimeout(function() { if (toast.parentNode) toast.remove(); }, 350);
+    }, 2500);
+  }
+
+  // Intercept localStorage changes for auto-undo
+  var _origSetItem = localStorage.setItem;
+  localStorage.setItem = function(key, value) {
+    if (storageKeys.indexOf(key) !== -1 && !ignoreNextSave) {
+      var old = localStorage.getItem(key);
+      if (old !== value) {
+        var state = {};
+        storageKeys.forEach(function(k) { state[k] = k === key ? old : localStorage.getItem(k); });
+        if (undoStack.length === 0 || !statesEqual(undoStack[undoStack.length-1].state, state)) {
+          undoStack.push({ desc: 'Updated ' + key.replace('dashdeck_',''), state: state, ts: Date.now() });
+          if (undoStack.length > MAX_UNDO) undoStack.shift();
+          redoStack = [];
+          saveUndoStack();
+          ddUpdateButtons();
+        }
+      }
+    }
+    return _origSetItem.call(localStorage, key, value);
+  };
+
+  // ===== Keyboard Shortcuts =====
+  function isEditable(el) {
+    if (!el) return false;
+    var tag = el.tagName;
+    if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return true;
+    if (el.isContentEditable) return true;
+    return false;
+  }
+
+  document.addEventListener('keydown', function(e) {
+    if (isEditable(e.target)) return;
+    var ctrl = e.ctrlKey || e.metaKey;
+    var shift = e.shiftKey;
+    var key = e.key;
+
+    if (ctrl && !shift && (key === 'n' || key === 'N')) {
+      e.preventDefault();
+      if (addNewTrigger) { try { eval(addNewTrigger); } catch(ex) {} }
+    }
+    if (ctrl && !shift && (key === 's' || key === 'S')) {
+      e.preventDefault();
+      if (searchInputId) { var si = document.getElementById(searchInputId); if (si) { si.focus(); si.select(); } }
+    }
+    if (ctrl && !shift && (key === 'e' || key === 'E')) {
+      e.preventDefault();
+      if (typeof eD === 'function') eD();
+    }
+    if (ctrl && !shift && (key === 'i' || key === 'I')) {
+      e.preventDefault();
+      if (typeof iD === 'function') iD();
+    }
+    if (ctrl && !shift && (key === 'd' || key === 'D')) {
+      e.preventDefault();
+      if (typeof downloadTemplate === 'function') downloadTemplate();
+    }
+    if (ctrl && !shift && (key === 'p' || key === 'P')) {
+      e.preventDefault();
+      window.print();
+    }
+    if (ctrl && !shift && (key === 'z' || key === 'Z')) {
+      e.preventDefault();
+      window.ddUndo();
+    }
+    if ((ctrl && !shift && (key === 'y' || key === 'Y')) || (ctrl && shift && (key === 'z' || key === 'Z'))) {
+      e.preventDefault();
+      window.ddRedo();
+    }
+    if (!ctrl && !shift && key === '?') {
+      e.preventDefault();
+      ddShowShortcuts();
+    }
+
+    // Template-specific shortcuts
+    for (var i = 0; i < tsc.length; i++) {
+      var sc = tsc[i];
+      if (sc.keys.length === 1 && sc.keys[0] === 'Space') {
+        if (!ctrl && !shift && key === ' ') {
+          e.preventDefault();
+          var tb = document.querySelector('.btn-timer');
+          if (tb) tb.click();
+        }
+      } else if (sc.keys.length === 3 && sc.keys[0] === 'Ctrl' && sc.keys[1] === 'Shift' && sc.keys[2] === 'N') {
+        if (ctrl && shift && (key === 'n' || key === 'N')) {
+          e.preventDefault();
+          if (addNewTrigger) { try { eval(addNewTrigger); } catch(ex) {} }
+        }
+      } else if (sc.keys.length === 1 && (sc.keys[0] === '+' || sc.keys[0] === '-')) {
+        if (!ctrl && !shift && key === sc.keys[0]) {
+          e.preventDefault();
+          var dir = sc.keys[0] === '+' ? 1 : -1;
+          var selRow = document.querySelector('tr.selected, tr.active, .item-row.selected, .item-row.active, tr:hover');
+          if (selRow) {
+            var qtyEl = selRow.querySelector('input[type="number"]');
+            if (qtyEl) {
+              var v = parseInt(qtyEl.value) || 0;
+              qtyEl.value = Math.max(0, v + dir);
+              qtyEl.dispatchEvent(new Event('input', {bubbles: true}));
+              qtyEl.dispatchEvent(new Event('change', {bubbles: true}));
+            }
+          }
+        }
+      }
+    }
+  });
+
+  // ===== Shortcuts Help Overlay =====
+  window.ddShowShortcuts = function() {
+    var overlay = document.getElementById('ddShortcutsOverlay');
+    if (!overlay) return;
+    var globalTable = document.getElementById('ddGlobalShortcuts');
+    var scList = [
+      { key: modKey + '+N', desc: 'New / Add item' },
+      { key: modKey + '+S', desc: 'Focus search / filter' },
+      { key: modKey + '+E', desc: 'Export data (JSON)' },
+      { key: modKey + '+I', desc: 'Import data (JSON)' },
+      { key: modKey + '+D', desc: 'Download template' },
+      { key: modKey + '+P', desc: 'Print' },
+      { key: modKey + '+Z', desc: 'Undo last action' },
+      { key: modKey + '+Y', desc: 'Redo' },
+      { key: '?', desc: 'Show this help' },
+    ];
+    globalTable.innerHTML = scList.map(function(s) {
+      return '<tr><td>' + ddFormatKbd(s.key) + '</td><td>' + (s.desc||'').replace(/&/g,'&amp;').replace(/</g,'&lt;') + '</td></tr>';
+    }).join('');
+
+    var tmplTable = document.getElementById('ddTemplateShortcuts');
+    var tmplHeader = document.getElementById('ddTemplateHeader');
+    if (tsc.length > 0) {
+      tmplHeader.style.display = 'block';
+      tmplTable.innerHTML = tsc.map(function(s) {
+        var kd = Array.isArray(s.keys) ? s.keys.join('+') : s.keys;
+        return '<tr><td>' + ddFormatKbd(kd) + '</td><td>' + ((s.desc||s.action||'').replace(/&/g,'&amp;').replace(/</g,'&lt;')) + '</td></tr>';
+      }).join('');
+    } else {
+      tmplHeader.style.display = 'none';
+      tmplTable.innerHTML = '';
+    }
+    overlay.classList.add('active');
+  };
+
+  window.ddHideShortcuts = function() {
+    var overlay = document.getElementById('ddShortcutsOverlay');
+    if (overlay) overlay.classList.remove('active');
+  };
+
+  document.addEventListener('keydown', function(e) {
+    if (e.key === 'Escape') {
+      var overlay = document.getElementById('ddShortcutsOverlay');
+      if (overlay && overlay.classList.contains('active')) ddHideShortcuts();
+    }
+  });
+
+  function ddFormatKbd(keyStr) {
+    return keyStr.split('+').map(function(k) {
+      var label = k;
+      if (k === 'Ctrl' || k === 'Cmd') label = modKey;
+      else if (k === 'Shift') label = 'Shift';
+      else if (k === 'Space') label = 'Space';
+      return '<span class="dd-kbd">' + label + '</span>';
+    }).join(' + ');
+  }
+
+  // ===== Init =====
+  loadUndoStack();
+  ddUpdateButtons();
+})();
+</script>
+
+
+  <div class="dd-shortcuts-overlay" id="ddShortcutsOverlay" onclick="if(event.target===this)ddHideShortcuts()">
+    <div class="dd-shortcuts-modal">
+      <button class="dd-shortcuts-close" onclick="ddHideShortcuts()">✕</button>
+      <h2>⌨️ Keyboard Shortcuts</h2>
+      <h3>Global Shortcuts</h3>
+      <table class="dd-shortcuts-table" id="ddGlobalShortcuts"></table>
+      <h3 id="ddTemplateHeader" style="display:none">Template Shortcuts</h3>
+      <table class="dd-shortcuts-table" id="ddTemplateShortcuts"></table>
+    </div>
+  </div>
+  <div class="dd-toast-container" id="ddToastContainer"></div>
+</body>
+</html>

@@ -1,0 +1,14 @@
+node_modules/
+dist/
+.run/
+bun.lock
+.tanstack/
+.DS_Store
+.env
+.env.local
+.cache
+.output
+.nitro
+/dist-ssr/
+/.vercel/
+src/routeTree.gen.ts

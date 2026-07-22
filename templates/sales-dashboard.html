@@ -1,0 +1,900 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Sales Dashboard — DashDeck</title>
+<style>
+  :root {
+    --bg: #ffffff;
+    --bg-card: #f8fafc;
+    --bg-input: #f1f5f9;
+    --text: #0f172a;
+    --text-secondary: #475569;
+    --border: #e2e8f0;
+    --primary: #1e3a5f;
+    --primary-light: #2563eb;
+    --accent: #3b82f6;
+    --success: #10b981;
+    --warning: #f59e0b;
+    --danger: #ef4444;
+    --shadow: 0 1px 3px rgba(0,0,0,0.08);
+    --shadow-lg: 0 4px 12px rgba(0,0,0,0.1);
+    --stage-lead: #e2e8f0;
+    --stage-qualified: #dbeafe;
+    --stage-proposal: #fef3c7;
+    --stage-negotiation: #fce7f3;
+    --stage-won: #d1fae5;
+    --stage-lost: #fee2e2;
+  }
+  [data-theme="dark"] {
+    --bg: #0f172a;
+    --bg-card: #1e293b;
+    --bg-input: #334155;
+    --text: #f1f5f9;
+    --text-secondary: #94a3b8;
+    --border: #334155;
+    --primary: #3b82f6;
+    --primary-light: #60a5fa;
+    --shadow: 0 1px 3px rgba(0,0,0,0.3);
+    --shadow-lg: 0 4px 12px rgba(0,0,0,0.4);
+    --stage-lead: #334155;
+    --stage-qualified: #1e3a5f;
+    --stage-proposal: #713f12;
+    --stage-negotiation: #701a75;
+    --stage-won: #064e3b;
+    --stage-lost: #7f1d1d;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.6;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+  }
+  .header {
+    background: var(--primary);
+    color: #fff;
+    padding: 1rem 1.5rem;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+  }
+  .header h1 { font-size: 1.4rem; font-weight: 700; }
+  .header-actions { display: flex; gap: 0.5rem; flex-wrap: wrap; }
+  .btn {
+    display: inline-flex; align-items: center; gap: 0.4rem;
+    padding: 0.5rem 1rem; border-radius: 8px; border: none;
+    font-size: 0.875rem; font-weight: 600; cursor: pointer;
+    transition: all 0.15s; white-space: nowrap;
+  }
+  .btn-primary { background: #fff; color: var(--primary); }
+  .btn-primary:hover { background: #e2e8f0; }
+  .btn-outline { background: transparent; color: #fff; border: 1.5px solid rgba(255,255,255,0.4); }
+  .btn-outline:hover { background: rgba(255,255,255,0.1); }
+  .btn-sm { padding: 0.35rem 0.75rem; font-size: 0.8rem; }
+  .btn-accent { background: var(--accent); color: #fff; }
+  .btn-accent:hover { opacity: 0.9; }
+  .btn-success { background: var(--success); color: #fff; }
+  .btn-success:hover { opacity: 0.9; }
+  .btn-danger { background: var(--danger); color: #fff; }
+  .btn-danger:hover { opacity: 0.9; }
+  .btn-ghost { background: transparent; color: var(--text-secondary); border: 1px solid var(--border); }
+  .btn-ghost:hover { background: var(--bg-input); }
+  .btn-xs { padding: 0.2rem 0.45rem; font-size: 0.7rem; border-radius: 4px; }
+  main { flex: 1; padding: 1.5rem; max-width: 1300px; margin: 0 auto; width: 100%; }
+  select, input[type="text"], input[type="number"], input[type="date"] {
+    padding: 0.5rem 0.75rem; border: 1.5px solid var(--border);
+    border-radius: 8px; font-size: 0.875rem; background: var(--bg-input);
+    color: var(--text); outline: none; transition: border-color 0.15s;
+  }
+  select:focus, input:focus { border-color: var(--accent); }
+  .summary-bar {
+    display: flex; gap: 1rem; flex-wrap: wrap; margin-bottom: 1.25rem;
+  }
+  .summary-card {
+    flex: 1; min-width: 140px; background: var(--bg-card);
+    border-radius: 10px; padding: 1rem; text-align: center;
+    border: 1px solid var(--border);
+  }
+  .summary-card .num { font-size: 1.75rem; font-weight: 700; }
+  .summary-card .lbl { font-size: 0.8rem; color: var(--text-secondary); margin-top: 0.25rem; }
+  .summary-card.pipeline .num { color: var(--accent); }
+  .summary-card.won .num { color: var(--success); }
+  .summary-card.winrate .num { color: var(--warning); }
+  .summary-card.projected .num { color: var(--primary-light); }
+  .chart-section {
+    background: var(--bg-card); border-radius: 12px; padding: 1.25rem;
+    margin-bottom: 1.5rem; border: 1px solid var(--border);
+  }
+  .chart-section h3 { margin-bottom: 0.75rem; font-size: 1rem; color: var(--text-secondary); }
+  .pipeline-board {
+    display: flex; gap: 0.75rem; overflow-x: auto; padding-bottom: 1rem;
+    min-height: 300px;
+  }
+  .pipeline-column {
+    flex: 1; min-width: 190px; max-width: 240px;
+    background: var(--bg-card); border-radius: 10px;
+    border: 2px solid var(--border); display: flex; flex-direction: column;
+  }
+  .pipeline-column.drag-over { border-color: var(--accent); background: var(--bg-input); }
+  .column-header {
+    padding: 0.75rem; font-weight: 700; font-size: 0.85rem;
+    text-align: center; border-radius: 8px 8px 0 0;
+    display: flex; justify-content: space-between; align-items: center;
+  }
+  .column-header .count { font-size: 0.75rem; opacity: 0.8; }
+  .stage-lead .column-header { background: var(--stage-lead); color: var(--text); }
+  .stage-qualified .column-header { background: var(--stage-qualified); color: var(--text); }
+  .stage-proposal .column-header { background: var(--stage-proposal); color: var(--text); }
+  .stage-negotiation .column-header { background: var(--stage-negotiation); color: var(--text); }
+  .stage-won .column-header { background: var(--stage-won); color: var(--text); }
+  .stage-lost .column-header { background: var(--stage-lost); color: var(--text); }
+  .column-cards {
+    padding: 0.5rem; flex: 1; min-height: 80px;
+    display: flex; flex-direction: column; gap: 0.4rem;
+  }
+  .deal-card {
+    background: var(--bg); border: 1px solid var(--border);
+    border-radius: 8px; padding: 0.6rem 0.7rem; cursor: grab;
+    transition: all 0.15s; box-shadow: var(--shadow); font-size: 0.8rem;
+  }
+  .deal-card:hover { box-shadow: var(--shadow-lg); }
+  .deal-card:active { cursor: grabbing; }
+  .deal-card.dragging { opacity: 0.5; }
+  .deal-card .deal-name { font-weight: 700; margin-bottom: 0.15rem; }
+  .deal-card .deal-company { color: var(--text-secondary); font-size: 0.75rem; margin-bottom: 0.25rem; }
+  .deal-card .deal-meta { display: flex; justify-content: space-between; align-items: center; }
+  .deal-card .deal-value { font-weight: 700; color: var(--accent); }
+  .deal-card .deal-date { font-size: 0.7rem; color: var(--text-secondary); }
+  .deal-card .deal-actions { margin-top: 0.35rem; display: flex; gap: 0.25rem; }
+  footer {
+    text-align: center; padding: 1rem; font-size: 0.8rem;
+    color: var(--text-secondary); border-top: 1px solid var(--border);
+  }
+  footer span { color: var(--accent); font-weight: 600; }
+  .modal-overlay {
+    display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.5);
+    z-index: 100; align-items: center; justify-content: center; padding: 1rem;
+  }
+  .modal-overlay.active { display: flex; }
+  .modal {
+    background: var(--bg); border-radius: 12px; padding: 1.5rem;
+    max-width: 520px; width: 100%; box-shadow: var(--shadow-lg);
+    max-height: 90vh; overflow-y: auto;
+  }
+  .modal h2 { margin-bottom: 1rem; font-size: 1.2rem; }
+  .form-group { margin-bottom: 1rem; }
+  .form-group label { display: block; font-weight: 600; margin-bottom: 0.3rem; font-size: 0.85rem; color: var(--text-secondary); }
+  .form-group input, .form-group select { width: 100%; }
+  .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem; }
+  .empty-state {
+    text-align: center; padding: 2rem 0.5rem; color: var(--text-secondary);
+    font-size: 0.8rem;
+  }
+  .stage-select { font-size: 0.7rem; padding: 0.15rem; border-radius: 4px; }
+  .color-bar {
+    display: flex; gap: 2px; align-items: flex-end; height: 200px;
+    padding: 0 20px;
+  }
+  .color-bar .bar-item {
+    flex: 1; display: flex; flex-direction: column; align-items: center;
+    justify-content: flex-end; height: 100%;
+  }
+  .color-bar .bar-fill {
+    width: 100%; max-width: 50px; border-radius: 4px 4px 0 0;
+    transition: height 0.4s ease; min-height: 4px;
+    position: relative;
+  }
+  .color-bar .bar-value {
+    position: absolute; top: -20px; left: 50%; transform: translateX(-50%);
+    font-size: 0.7rem; font-weight: 700; white-space: nowrap;
+  }
+  .color-bar .bar-label {
+    margin-top: 0.4rem; font-size: 0.65rem; color: var(--text-secondary);
+    text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    max-width: 100%;
+  }
+
+  @media print {
+    .header, .btn, .modal-overlay, footer, .deal-actions { display: none !important; }
+    body { background: #fff; color: #000; }
+    main { padding: 0; max-width: 100%; }
+    .pipeline-board { flex-wrap: wrap; }
+    .pipeline-column { min-width: 140px; max-width: none; }
+    .deal-card { border-color: #999; }
+    .summary-card { border-color: #999; }
+    .chart-section { border-color: #999; }
+  }
+  @media (max-width: 768px) {
+    .header h1 { font-size: 1.1rem; }
+    .form-row { grid-template-columns: 1fr; }
+    .summary-card { min-width: 100%; }
+    .pipeline-board { flex-direction: column; }
+    .pipeline-column { max-width: none; }
+    .chart-section { overflow-x: auto; }
+  }
+
+    #settingsOverlay .modal{max-width:500px}
+    .settings-section{margin-bottom:1.25rem}
+    .settings-section h3{font-size:.9rem;font-weight:700;margin-bottom:.5rem;color:var(--text);display:flex;align-items:center;gap:.4rem}
+    .color-swatches{display:flex;gap:.5rem;flex-wrap:wrap}
+    .color-swatch{width:34px;height:34px;border-radius:50%;cursor:pointer;border:3px solid transparent;transition:all .15s;position:relative}
+    .color-swatch:hover{transform:scale(1.1)}
+    .color-swatch.active{border-color:var(--text);box-shadow:0 0 0 2px var(--bg)}
+    .color-swatch.active::after{content:'\2713';position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#fff;font-weight:700;font-size:.85rem;text-shadow:0 1px 2px rgba(0,0,0,.5)}
+
+    /* DashDeck: Undo/Redo & Shortcuts */
+    .dd-toast-container { position: fixed; bottom: 1.5rem; right: 1.5rem; z-index: 9999; display: flex; flex-direction: column; gap: 0.5rem; pointer-events: none; }
+    .dd-toast { background: var(--text); color: var(--bg); padding: 0.7rem 1.1rem; border-radius: 8px; font-size: 0.85rem; font-weight: 500; box-shadow: var(--shadow-lg); display: flex; align-items: center; gap: 0.6rem; animation: ddSlideIn 0.25s ease-out; pointer-events: auto; max-width: 380px; }
+    .dd-toast.fade-out { animation: ddSlideOut 0.3s ease-in forwards; }
+    @keyframes ddSlideIn { from { opacity: 0; transform: translateX(40px); } to { opacity: 1; transform: translateX(0); } }
+    @keyframes ddSlideOut { from { opacity: 1; transform: translateX(0); } to { opacity: 0; transform: translateX(40px); } }
+    .dd-toast .dd-toast-icon { font-size: 1.1rem; flex-shrink: 0; }
+    .btn-shortcut-help { background: transparent; color: #fff; border: 1.5px solid rgba(255,255,255,0.3); border-radius: 50%; width: 32px; height: 32px; display: inline-flex; align-items: center; justify-content: center; font-size: 0.85rem; font-weight: 700; cursor: pointer; transition: all 0.15s; flex-shrink: 0; }
+    .btn-shortcut-help:hover { background: rgba(255,255,255,0.15); border-color: rgba(255,255,255,0.6); }
+    .dd-shortcuts-overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.55); z-index: 1000; align-items: center; justify-content: center; padding: 1rem; }
+    .dd-shortcuts-overlay.active { display: flex; }
+    .dd-shortcuts-modal { background: var(--bg); border-radius: 12px; padding: 1.75rem; max-width: 600px; width: 100%; max-height: 85vh; overflow-y: auto; box-shadow: var(--shadow-lg); }
+    .dd-shortcuts-modal h2 { font-size: 1.2rem; margin-bottom: 1rem; display: flex; align-items: center; gap: 0.5rem; }
+    .dd-shortcuts-modal h3 { font-size: 0.95rem; margin: 1.25rem 0 0.6rem; color: var(--accent); }
+    .dd-shortcuts-table { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
+    .dd-shortcuts-table td { padding: 0.5rem 0.75rem; border-bottom: 1px solid var(--border); }
+    .dd-shortcuts-table td:first-child { font-weight: 600; white-space: nowrap; }
+    .dd-shortcuts-table td:last-child { color: var(--text-secondary); }
+    .dd-shortcuts-modal .dd-kbd { display: inline-block; background: var(--bg-input); border: 1px solid var(--border); border-radius: 4px; padding: 0.15rem 0.45rem; font-size: 0.78rem; font-family: monospace; font-weight: 600; margin: 0 0.15rem; }
+    .dd-shortcuts-close { position: sticky; top: 0; float: right; background: var(--bg-input); border: none; border-radius: 6px; width: 32px; height: 32px; display: flex; align-items: center; justify-content: center; cursor: pointer; font-size: 1rem; color: var(--text-secondary); }
+    .dd-shortcuts-close:hover { color: var(--text); background: var(--border); }
+    .btn-undo, .btn-redo { background: transparent; color: #fff; border: 1.5px solid rgba(255,255,255,0.3); border-radius: 8px; width: 34px; height: 34px; display: inline-flex; align-items: center; justify-content: center; font-size: 1rem; cursor: pointer; transition: all 0.15s; flex-shrink: 0; opacity: 0.7; }
+    .btn-undo:hover, .btn-redo:hover { background: rgba(255,255,255,0.15); opacity: 1; }
+    .btn-undo:disabled, .btn-redo:disabled { opacity: 0.25; cursor: default; background: transparent; }
+    @media print { .dd-toast-container, .dd-shortcuts-overlay, .btn-shortcut-help, .btn-undo, .btn-redo { display: none !important; } }
+
+
+    /* DashDeck: Undo/Redo & Shortcuts */
+    .dd-toast-container { position: fixed; bottom: 1.5rem; right: 1.5rem; z-index: 9999; display: flex; flex-direction: column; gap: 0.5rem; pointer-events: none; }
+    .dd-toast { background: var(--text); color: var(--bg); padding: 0.7rem 1.1rem; border-radius: 8px; font-size: 0.85rem; font-weight: 500; box-shadow: var(--shadow-lg); display: flex; align-items: center; gap: 0.6rem; animation: ddSlideIn 0.25s ease-out; pointer-events: auto; max-width: 380px; }
+    .dd-toast.fade-out { animation: ddSlideOut 0.3s ease-in forwards; }
+    @keyframes ddSlideIn { from { opacity: 0; transform: translateX(40px); } to { opacity: 1; transform: translateX(0); } }
+    @keyframes ddSlideOut { from { opacity: 1; transform: translateX(0); } to { opacity: 0; transform: translateX(40px); } }
+    .dd-toast .dd-toast-icon { font-size: 1.1rem; flex-shrink: 0; }
+    .btn-shortcut-help { background: transparent; color: #fff; border: 1.5px solid rgba(255,255,255,0.3); border-radius: 50%; width: 32px; height: 32px; display: inline-flex; align-items: center; justify-content: center; font-size: 0.85rem; font-weight: 700; cursor: pointer; transition: all 0.15s; flex-shrink: 0; }
+    .btn-shortcut-help:hover { background: rgba(255,255,255,0.15); border-color: rgba(255,255,255,0.6); }
+    .dd-shortcuts-overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.55); z-index: 1000; align-items: center; justify-content: center; padding: 1rem; }
+    .dd-shortcuts-overlay.active { display: flex; }
+    .dd-shortcuts-modal { background: var(--bg); border-radius: 12px; padding: 1.75rem; max-width: 600px; width: 100%; max-height: 85vh; overflow-y: auto; box-shadow: var(--shadow-lg); }
+    .dd-shortcuts-modal h2 { font-size: 1.2rem; margin-bottom: 1rem; display: flex; align-items: center; gap: 0.5rem; }
+    .dd-shortcuts-modal h3 { font-size: 0.95rem; margin: 1.25rem 0 0.6rem; color: var(--accent); }
+    .dd-shortcuts-table { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
+    .dd-shortcuts-table td { padding: 0.5rem 0.75rem; border-bottom: 1px solid var(--border); }
+    .dd-shortcuts-table td:first-child { font-weight: 600; white-space: nowrap; }
+    .dd-shortcuts-table td:last-child { color: var(--text-secondary); }
+    .dd-shortcuts-modal .dd-kbd { display: inline-block; background: var(--bg-input); border: 1px solid var(--border); border-radius: 4px; padding: 0.15rem 0.45rem; font-size: 0.78rem; font-family: monospace; font-weight: 600; margin: 0 0.15rem; }
+    .dd-shortcuts-close { position: sticky; top: 0; float: right; background: var(--bg-input); border: none; border-radius: 6px; width: 32px; height: 32px; display: flex; align-items: center; justify-content: center; cursor: pointer; font-size: 1rem; color: var(--text-secondary); }
+    .dd-shortcuts-close:hover { color: var(--text); background: var(--border); }
+    .btn-undo, .btn-redo { background: transparent; color: #fff; border: 1.5px solid rgba(255,255,255,0.3); border-radius: 8px; width: 34px; height: 34px; display: inline-flex; align-items: center; justify-content: center; font-size: 1rem; cursor: pointer; transition: all 0.15s; flex-shrink: 0; opacity: 0.7; }
+    .btn-undo:hover, .btn-redo:hover { background: rgba(255,255,255,0.15); opacity: 1; }
+    .btn-undo:disabled, .btn-redo:disabled { opacity: 0.25; cursor: default; background: transparent; }
+    @media print { .dd-toast-container, .dd-shortcuts-overlay, .btn-shortcut-help, .btn-undo, .btn-redo { display: none !important; } }
+
+
+</style>
+</head>
+<body>
+
+<header class="header">
+  <h1>📊 Sales Dashboard</h1>
+  <div class="header-actions">
+    <button class="btn btn-outline btn-sm" onclick="toggleTheme()" id="themeBtn">🌙 Dark</button>
+    <button class="btn btn-outline btn-sm" onclick="oS()" title="Settings">⚙️</button>
+    <button class="btn btn-outline btn-sm" onclick="eD()" title="Export Data">📤</button>
+    <button class="btn btn-outline btn-sm" onclick="iD()" title="Import Data">📥</button>
+    <button class="btn btn-outline btn-sm" onclick="window.print()">🖨 Print</button>
+    <button class="btn btn-outline btn-sm" onclick="downloadTemplate()">⬇ Download</button>
+    <button class="btn btn-primary btn-sm" onclick="openModal('new')">+ Add Deal</button>
+    </div>
+</header>
+
+<main>
+  <div class="summary-bar" id="summaryBar"></div>
+
+  <div class="chart-section">
+    <h3>📈 Deals by Stage</h3>
+    <div id="barChart">
+      <button class="btn-undo" onclick="ddUndo()" title="Undo (Ctrl+Z)" id="ddUndoBtn" disabled>↩</button>
+      <button class="btn-redo" onclick="ddRedo()" title="Redo (Ctrl+Y)" id="ddRedoBtn" disabled>↪</button>
+      <button class="btn-shortcut-help" onclick="ddShowShortcuts()" title="Keyboard Shortcuts (?)">?</button>
+    </div>
+  </div>
+
+  <div class="pipeline-board" id="pipelineBoard"></div>
+</main>
+
+<div class="modal-overlay" id="modalOverlay">
+  <div class="modal" id="modalContent"></div>
+</div>
+
+<footer>Built with <span>DashDeck</span> — Sales Dashboard</footer>
+
+<script>
+const STORAGE_KEY = 'dashdeck_sales';
+var csym='$';
+
+const STAGES = [
+  { key: 'lead', label: 'Lead', color: 'var(--stage-lead)', prob: 0.10 },
+  { key: 'qualified', label: 'Qualified', color: 'var(--stage-qualified)', prob: 0.25 },
+  { key: 'proposal', label: 'Proposal', color: 'var(--stage-proposal)', prob: 0.50 },
+  { key: 'negotiation', label: 'Negotiation', color: 'var(--stage-negotiation)', prob: 0.75 },
+  { key: 'won', label: 'Closed Won', color: 'var(--stage-won)', prob: 1.00 },
+  { key: 'lost', label: 'Closed Lost', color: 'var(--stage-lost)', prob: 0 },
+];
+
+const BAR_COLORS = ['#94a3b8','#3b82f6','#f59e0b','#ec4899','#10b981','#ef4444'];
+
+function getDeals() {
+  try { return JSON.parse(localStorage.getItem(STORAGE_KEY)) || []; }
+  catch { return []; }
+}
+
+function saveDeals(deals) {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(deals));
+}
+
+function generateId() { return 'deal_' + Date.now() + '_' + Math.random().toString(36).slice(2,7); }
+
+function openModal(mode, dealId, presetStage) {
+  const overlay = document.getElementById('modalOverlay');
+  const content = document.getElementById('modalContent');
+  const deal = mode === 'edit' ? getDeals().find(d => d.id === dealId) : null;
+
+  const initialStage = presetStage || (deal ? deal.stage : 'lead');
+
+  content.innerHTML = `
+    <h2>${mode === 'new' ? 'Add New Deal' : 'Edit Deal'}</h2>
+    <div class="form-group"><label>Deal Name</label><input id="dealName" value="${deal ? escHtml(deal.name) : ''}" placeholder="e.g. Enterprise Software License"></div>
+    <div class="form-row">
+      <div class="form-group"><label>Company</label><input id="dealCompany" value="${deal ? escHtml(deal.company) : ''}" placeholder="e.g. Acme Corp"></div>
+      <div class="form-group"><label>Value ($)</label><input type="number" id="dealValue" value="${deal ? deal.value : ''}" min="0" placeholder="5000"></div>
+    </div>
+    <div class="form-row">
+      <div class="form-group"><label>Stage</label>
+        <select id="dealStage">
+          ${STAGES.map(s => `<option value="${s.key}" ${(deal ? deal.stage : initialStage) === s.key ? 'selected' : ''}>${s.label}</option>`).join('')}
+        </select>
+      </div>
+      <div class="form-group"><label>Expected Close Date</label><input type="date" id="dealDate" value="${deal ? deal.closeDate : ''}"></div>
+    </div>
+    <div style="display:flex;gap:0.5rem;justify-content:flex-end;margin-top:1rem;">
+      <button class="btn btn-ghost" onclick="closeModal()">Cancel</button>
+      <button class="btn btn-primary" onclick="saveDeal('${mode}','${deal ? deal.id : ''}')">Save Deal</button>
+    </div>
+  `;
+
+  overlay.classList.add('active');
+  document.getElementById('dealName').focus();
+}
+
+function closeModal() {
+  document.getElementById('modalOverlay').classList.remove('active');
+}
+
+function saveDeal(mode, id) {
+  const name = document.getElementById('dealName').value.trim();
+  if (!name) { alert('Please enter a deal name.'); return; }
+  const company = document.getElementById('dealCompany').value.trim();
+  const value = parseFloat(document.getElementById('dealValue').value) || 0;
+  const stage = document.getElementById('dealStage').value;
+  const closeDate = document.getElementById('dealDate').value;
+
+  const deals = getDeals();
+
+  if (mode === 'new') {
+    deals.push({ id: generateId(), name, company, value, stage, closeDate, createdAt: new Date().toISOString() });
+  } else {
+    const idx = deals.findIndex(d => d.id === id);
+    if (idx >= 0) deals[idx] = { ...deals[idx], name, company, value, stage, closeDate };
+  }
+
+  saveDeals(deals);
+  closeModal();
+  render();
+}
+
+function deleteDeal(id) {
+  const deal = getDeals().find(d => d.id === id);
+  if (!confirm(`Delete "${deal.name}"?`)) return;
+  const deals = getDeals().filter(d => d.id !== id);
+  saveDeals(deals);
+  render();
+}
+
+function changeStage(id, newStage) {
+  const deals = getDeals();
+  const idx = deals.findIndex(d => d.id === id);
+  if (idx >= 0) {
+    deals[idx].stage = newStage;
+    if (newStage === 'won' || newStage === 'lost') {
+      deals[idx].closedAt = new Date().toISOString();
+    }
+    saveDeals(deals);
+    render();
+  }
+}
+
+// Drag and drop
+let draggedDealId = null;
+
+function onDragStart(e, dealId) {
+  draggedDealId = dealId;
+  e.target.classList.add('dragging');
+  e.dataTransfer.effectAllowed = 'move';
+  e.dataTransfer.setData('text/plain', dealId);
+}
+
+function onDragEnd(e) {
+  e.target.classList.remove('dragging');
+  draggedDealId = null;
+  document.querySelectorAll('.pipeline-column').forEach(c => c.classList.remove('drag-over'));
+}
+
+function onDragOver(e) {
+  e.preventDefault();
+  e.dataTransfer.dropEffect = 'move';
+  const col = e.currentTarget.closest('.pipeline-column');
+  if (col) col.classList.add('drag-over');
+}
+
+function onDragLeave(e) {
+  const col = e.currentTarget.closest('.pipeline-column');
+  if (col) col.classList.remove('drag-over');
+}
+
+function onDrop(e, stageKey) {
+  e.preventDefault();
+  document.querySelectorAll('.pipeline-column').forEach(c => c.classList.remove('drag-over'));
+  if (draggedDealId) {
+    changeStage(draggedDealId, stageKey);
+  }
+}
+
+function render() {
+  const deals = getDeals();
+
+  // Summary
+  const now = new Date();
+  const thisMonth = `${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,'0')}`;
+
+  const activeDeals = deals.filter(d => d.stage !== 'won' && d.stage !== 'lost');
+  const totalPipeline = activeDeals.reduce((s, d) => s + (d.value || 0), 0);
+  const wonThisMonth = deals.filter(d => {
+    if (d.stage !== 'won') return false;
+    const closed = d.closedAt || d.createdAt;
+    return closed && closed.startsWith(thisMonth);
+  }).reduce((s, d) => s + (d.value || 0), 0);
+
+  const totalClosed = deals.filter(d => d.stage === 'won' || d.stage === 'lost').length;
+  const totalWon = deals.filter(d => d.stage === 'won').length;
+  const winRate = totalClosed > 0 ? Math.round((totalWon / totalClosed) * 100) : 0;
+
+  // Weighted projection
+  const projected = deals.reduce((sum, d) => {
+    const stage = STAGES.find(s => s.key === d.stage);
+    return sum + (d.value || 0) * (stage ? stage.prob : 0);
+  }, 0);
+
+  document.getElementById('summaryBar').innerHTML = `
+    <div class="summary-card pipeline"><div class="num">${csym}${totalPipeline.toLocaleString()}</div><div class="lbl">Pipeline Value</div></div>
+    <div class="summary-card won"><div class="num">${csym}${wonThisMonth.toLocaleString()}</div><div class="lbl">Won This Month</div></div>
+    <div class="summary-card winrate"><div class="num">${winRate}%</div><div class="lbl">Win Rate</div></div>
+    <div class="summary-card projected"><div class="num">${csym}${Math.round(projected).toLocaleString()}</div><div class="lbl">Weighted Projection</div></div>
+  `;
+
+  // Bar chart
+  const chartEl = document.getElementById('barChart');
+  const stageCounts = STAGES.map(stage => ({
+    ...stage,
+    count: deals.filter(d => d.stage === stage.key).length,
+    totalValue: deals.filter(d => d.stage === stage.key).reduce((s, d) => s + (d.value || 0), 0)
+  }));
+  const maxVal = Math.max(...stageCounts.map(s => s.totalValue), 1);
+
+  chartEl.innerHTML = `
+    <div class="color-bar" style="height:220px;">
+      ${stageCounts.map((s, i) => {
+        const h = Math.max(4, (s.totalValue / maxVal) * 180);
+        return `
+          <div class="bar-item">
+            <div class="bar-fill" style="height:${h}px;background:${BAR_COLORS[i]};">
+              <span class="bar-value">${csym}${(s.totalValue / 1000).toFixed(1)}k</span>
+            </div>
+            <div class="bar-label">${s.label}<br>(${s.count} deals)</div>
+          </div>
+        `;
+      }).join('')}
+    </div>
+  `;
+
+  // Pipeline board
+  const boardEl = document.getElementById('pipelineBoard');
+  boardEl.innerHTML = STAGES.map(stage => {
+    const stageDeals = deals.filter(d => d.stage === stage.key);
+    return `
+      <div class="pipeline-column stage-${stage.key}" ondragover="onDragOver(event)" ondragleave="onDragLeave(event)" ondrop="onDrop(event, '${stage.key}')">
+        <div class="column-header">
+          <span>${stage.label}</span>
+          <span class="count">${stageDeals.length}</span>
+        </div>
+        <div class="column-cards">
+          ${stageDeals.length === 0 ? '<div class="empty-state">No deals</div>' : ''}
+          ${stageDeals.map(deal => `
+            <div class="deal-card" draggable="true"
+                 ondragstart="onDragStart(event, '${deal.id}')"
+                 ondragend="onDragEnd(event)">
+              <div class="deal-name">${escHtml(deal.name)}</div>
+              <div class="deal-company">${escHtml(deal.company || '—')}</div>
+              <div class="deal-meta">
+                <span class="deal-value">${csym}${(deal.value || 0).toLocaleString()}</span>
+                <span class="deal-date">${deal.closeDate || '—'}</span>
+              </div>
+              <div class="deal-actions">
+                <select class="stage-select" onchange="changeStage('${deal.id}', this.value)" onclick="event.stopPropagation()">
+                  ${STAGES.map(s => `<option value="${s.key}" ${deal.stage === s.key ? 'selected' : ''}>${s.label}</option>`).join('')}
+                </select>
+                <button class="btn btn-ghost btn-xs" onclick="event.stopPropagation();openModal('edit','${deal.id}')" title="Edit">✏️</button>
+                <button class="btn btn-danger btn-xs" onclick="event.stopPropagation();deleteDeal('${deal.id}')" title="Delete">🗑</button>
+              </div>
+            </div>
+          `).join('')}
+        </div>
+      </div>
+    `;
+  }).join('');
+}
+
+function escHtml(s) {
+  return (s || '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+function toggleTheme() {
+  const html = document.documentElement;
+  const isLight = html.getAttribute('data-theme') === 'light';
+  html.setAttribute('data-theme', isLight ? 'dark' : 'light');
+  document.getElementById('themeBtn').textContent = isLight ? '☀️ Light' : '🌙 Dark';
+  localStorage.setItem('dashdeck_theme', isLight ? 'dark' : 'light');
+  aas();
+  render();
+}
+
+function downloadTemplate() {
+  aas();
+  const cloned = document.documentElement.cloneNode(true);
+  cloned.querySelectorAll('.modal-overlay.active').forEach(el => el.remove());
+  const html = cloned.outerHTML;
+  const blob = new Blob(['<!DOCTYPE html>\n' + html], {type: 'text/html'});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = 'dashdeck-sales-dashboard.html'; a.click();
+  URL.revokeObjectURL(url);
+}
+
+(function() {
+  const saved = localStorage.getItem('dashdeck_theme');
+  if (saved === 'dark') {
+    document.documentElement.setAttribute('data-theme', 'dark');
+    document.getElementById('themeBtn').textContent = '☀️ Light';
+  }
+  aas();
+  render();
+})();
+
+const SK='dashdeck_settings';
+const PC=[{n:'Navy',v:'#1e3a5f'},{n:'Teal',v:'#0d9488'},{n:'Emerald',v:'#059669'},{n:'Burgundy',v:'#9d174d'},{n:'Slate',v:'#475569'},{n:'Charcoal',v:'#1e293b'}];
+function gs(){try{return JSON.parse(localStorage.getItem(SK))||{}}catch(e){return{}}}
+function ss(s){localStorage.setItem(SK,JSON.stringify(s))}
+function apc(c){var r=document.documentElement,d=r.getAttribute('data-theme')==='dark';r.style.setProperty('--primary',c);r.style.setProperty('--primary-light',d?lc(c,0.3):c);r.style.setProperty('--accent',d?lc(c,0.15):c)}
+function lc(h,a){var n=parseInt(h.replace('#',''),16),rr=Math.min(255,(n>>16)+Math.round(255*a)),gg=Math.min(255,((n>>8)&0xFF)+Math.round(255*a)),bb=Math.min(255,(n&0xFF)+Math.round(255*a));return'#'+((rr<<16)|(gg<<8)|bb).toString(16).padStart(6,'0')}
+function uf(){var s=gs(),f=document.querySelector('footer');if(f&&s.companyName){var sp=f.querySelector('span');if(sp){sp.textContent=s.companyName;if(f.innerHTML.indexOf('· Powered')===-1)f.innerHTML=f.innerHTML.replace(/<\/footer>/,' · Powered by DashDeck</footer>')}}}
+function aas(){var s=gs();if(s.primaryColor)apc(s.primaryColor);uf()}
+function oS(){var o=document.getElementById('settingsOverlay'),s=gs();document.getElementById('settingsCompany').value=s.companyName||'';rCS(s.primaryColor);o.classList.add('active')}
+function cS(){var s=gs();s.companyName=document.getElementById('settingsCompany').value.trim();var w=document.querySelector('.color-swatch.active');if(w)s.primaryColor=w.dataset.color;ss(s);document.getElementById('settingsOverlay').classList.remove('active');aas();render()}
+function rSt(){localStorage.removeItem(SK);var r=document.documentElement,d=r.getAttribute('data-theme')==='dark';r.style.setProperty('--primary',d?'#3b82f6':'#1e3a5f');r.style.setProperty('--primary-light',d?'#60a5fa':'#2563eb');r.style.setProperty('--accent',d?'#3b82f6':'#3b82f6');var f=document.querySelector('footer');if(f)f.innerHTML=f.innerHTML.replace(/Built by.*?<\/footer>/,'Built with <span>DashDeck</span></footer>');document.getElementById('settingsOverlay').classList.remove('active');render()}
+function rCS(a){var c=document.getElementById('colorSwatches');c.innerHTML='';PC.forEach(function(p){var s=document.createElement('span');s.className='color-swatch'+(p.v===a?' active':'');s.dataset.color=p.v;s.style.background=p.v;s.title=p.n;s.onclick=function(){document.querySelectorAll('.color-swatch').forEach(function(x){x.classList.remove('active')});s.classList.add('active')};c.appendChild(s)})}
+var TN='sales-dashboard',TV=1;
+function eD(){var d={};Object.keys(localStorage).filter(function(k){return k.startsWith('dashdeck_')&&k!==SK&&k!=='dashdeck_theme'&&k!=='dashdeck_timer_state'}).forEach(function(k){try{d[k]=JSON.parse(localStorage.getItem(k))}catch(e){d[k]=localStorage.getItem(k)}});var o={version:TV,template:TN,exportedAt:new Date().toISOString(),data:d};var b=new Blob([JSON.stringify(o,null,2)],{type:'application/json'});var u=URL.createObjectURL(b);var a=document.createElement('a');a.href=u;a.download=TN+'-backup-'+new Date().toISOString().split('T')[0]+'.json';a.click();URL.revokeObjectURL(u)}
+function iD(){var inp=document.createElement('input');inp.type='file';inp.accept='.json';inp.onchange=function(e){var f=e.target.files[0];if(!f)return;var r=new FileReader();r.onload=function(ev){try{var o=JSON.parse(ev.target.result);if(!o.version||!o.data){alert('Invalid backup file.');return}if(!confirm('This will replace all current data. Continue?'))return;Object.entries(o.data).forEach(function(e){localStorage.setItem(e[0],typeof e[1]==='string'?e[1]:JSON.stringify(e[1]))});alert('Data imported!');render()}catch(err){alert('Error: '+err.message)}};r.readAsText(f)};inp.click()}
+
+</script>
+
+<script>
+// ===== DashDeck Undo/Redo + Keyboard Shortcuts v4 =====
+(function() {
+  var TN = "sales-dashboard";
+  var storageKeys = ["dashdeck_sales"];
+  var UNDO_KEY = 'dashdeck_undo_' + TN;
+  var MAX_UNDO = 20;
+  var isMac = /Mac|iPod|iPhone|iPad/.test(navigator.platform || ((navigator.userAgentData && navigator.userAgentData.platform) || ''));
+  var modKey = isMac ? 'Cmd' : 'Ctrl';
+  var undoStack = [];
+  var redoStack = [];
+  var ignoreNextSave = false;
+  var tsc = [];
+  var addNewTrigger = document.querySelector('.header-actions .btn-accent, .header-actions .btn-primary')?.click();
+  var searchInputId = null;
+
+  function loadUndoStack() {
+    try { 
+      var d = JSON.parse(sessionStorage.getItem(UNDO_KEY));
+      if (d && Array.isArray(d.stack)) undoStack = d.stack;
+      redoStack = [];
+    } catch(e) { undoStack = []; redoStack = []; }
+  }
+
+  function saveUndoStack() {
+    try { sessionStorage.setItem(UNDO_KEY, JSON.stringify({ stack: undoStack })); } catch(e) {}
+  }
+
+  function statesEqual(a, b) {
+    var ka = Object.keys(a);
+    if (ka.length !== Object.keys(b).length) return false;
+    for (var i = 0; i < ka.length; i++) {
+      if (a[ka[i]] !== b[ka[i]]) return false;
+    }
+    return true;
+  }
+
+  function ddCaptureState(desc) {
+    if (ignoreNextSave) { ignoreNextSave = false; return; }
+    var state = {};
+    storageKeys.forEach(function(k) { state[k] = localStorage.getItem(k); });
+    if (undoStack.length > 0 && statesEqual(undoStack[undoStack.length - 1].state, state)) return;
+    undoStack.push({ desc: desc || 'Change', state: state, ts: Date.now() });
+    if (undoStack.length > MAX_UNDO) undoStack.shift();
+    redoStack = [];
+    saveUndoStack();
+    ddUpdateButtons();
+  }
+
+  function ddRestoreState(entry, fromRedo) {
+    ignoreNextSave = true;
+    storageKeys.forEach(function(k) {
+      if (entry.state[k] !== undefined && entry.state[k] !== null) {
+        localStorage.setItem(k, entry.state[k]);
+      } else {
+        localStorage.removeItem(k);
+      }
+    });
+    if (typeof render === 'function') render();
+    ddUpdateButtons();
+    ddToast((fromRedo ? 'Redo' : 'Undo') + ': ' + (entry.desc || 'change'));
+    setTimeout(function(){ ignoreNextSave = false; }, 100);
+  }
+
+  window.ddUndo = function() {
+    if (undoStack.length === 0) return;
+    var current = {};
+    storageKeys.forEach(function(k) { current[k] = localStorage.getItem(k); });
+    redoStack.push({ desc: undoStack[undoStack.length-1].desc, state: current, ts: Date.now() });
+    var entry = undoStack.pop();
+    ddRestoreState(entry, false);
+    saveUndoStack();
+  };
+
+  window.ddRedo = function() {
+    if (redoStack.length === 0) return;
+    var entry = redoStack.pop();
+    var current = {};
+    storageKeys.forEach(function(k) { current[k] = localStorage.getItem(k); });
+    undoStack.push({ desc: entry.desc, state: current, ts: Date.now() });
+    ddRestoreState(entry, true);
+    saveUndoStack();
+  };
+
+  window.ddPushUndo = function(desc) { ddCaptureState(desc); };
+
+  function ddUpdateButtons() {
+    var ub = document.getElementById('ddUndoBtn');
+    var rb = document.getElementById('ddRedoBtn');
+    if (ub) ub.disabled = undoStack.length === 0;
+    if (rb) rb.disabled = redoStack.length === 0;
+  }
+
+  function ddToast(msg) {
+    var container = document.getElementById('ddToastContainer');
+    if (!container) return;
+    var toast = document.createElement('div');
+    toast.className = 'dd-toast';
+    toast.innerHTML = '<span class="dd-toast-icon">↩</span><span>' + (msg||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;') + '</span>';
+    container.appendChild(toast);
+    setTimeout(function() {
+      toast.classList.add('fade-out');
+      setTimeout(function() { if (toast.parentNode) toast.remove(); }, 350);
+    }, 2500);
+  }
+
+  // Intercept localStorage changes for auto-undo
+  var _origSetItem = localStorage.setItem;
+  localStorage.setItem = function(key, value) {
+    if (storageKeys.indexOf(key) !== -1 && !ignoreNextSave) {
+      var old = localStorage.getItem(key);
+      if (old !== value) {
+        var state = {};
+        storageKeys.forEach(function(k) { state[k] = k === key ? old : localStorage.getItem(k); });
+        if (undoStack.length === 0 || !statesEqual(undoStack[undoStack.length-1].state, state)) {
+          undoStack.push({ desc: 'Updated ' + key.replace('dashdeck_',''), state: state, ts: Date.now() });
+          if (undoStack.length > MAX_UNDO) undoStack.shift();
+          redoStack = [];
+          saveUndoStack();
+          ddUpdateButtons();
+        }
+      }
+    }
+    return _origSetItem.call(localStorage, key, value);
+  };
+
+  // ===== Keyboard Shortcuts =====
+  function isEditable(el) {
+    if (!el) return false;
+    var tag = el.tagName;
+    if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return true;
+    if (el.isContentEditable) return true;
+    return false;
+  }
+
+  document.addEventListener('keydown', function(e) {
+    if (isEditable(e.target)) return;
+    var ctrl = e.ctrlKey || e.metaKey;
+    var shift = e.shiftKey;
+    var key = e.key;
+
+    if (ctrl && !shift && (key === 'n' || key === 'N')) {
+      e.preventDefault();
+      if (addNewTrigger) { try { eval(addNewTrigger); } catch(ex) {} }
+    }
+    if (ctrl && !shift && (key === 's' || key === 'S')) {
+      e.preventDefault();
+      if (searchInputId) { var si = document.getElementById(searchInputId); if (si) { si.focus(); si.select(); } }
+    }
+    if (ctrl && !shift && (key === 'e' || key === 'E')) {
+      e.preventDefault();
+      if (typeof eD === 'function') eD();
+    }
+    if (ctrl && !shift && (key === 'i' || key === 'I')) {
+      e.preventDefault();
+      if (typeof iD === 'function') iD();
+    }
+    if (ctrl && !shift && (key === 'd' || key === 'D')) {
+      e.preventDefault();
+      if (typeof downloadTemplate === 'function') downloadTemplate();
+    }
+    if (ctrl && !shift && (key === 'p' || key === 'P')) {
+      e.preventDefault();
+      window.print();
+    }
+    if (ctrl && !shift && (key === 'z' || key === 'Z')) {
+      e.preventDefault();
+      window.ddUndo();
+    }
+    if ((ctrl && !shift && (key === 'y' || key === 'Y')) || (ctrl && shift && (key === 'z' || key === 'Z'))) {
+      e.preventDefault();
+      window.ddRedo();
+    }
+    if (!ctrl && !shift && key === '?') {
+      e.preventDefault();
+      ddShowShortcuts();
+    }
+
+    // Template-specific shortcuts
+    for (var i = 0; i < tsc.length; i++) {
+      var sc = tsc[i];
+      if (sc.keys.length === 1 && sc.keys[0] === 'Space') {
+        if (!ctrl && !shift && key === ' ') {
+          e.preventDefault();
+          var tb = document.querySelector('.btn-timer');
+          if (tb) tb.click();
+        }
+      } else if (sc.keys.length === 3 && sc.keys[0] === 'Ctrl' && sc.keys[1] === 'Shift' && sc.keys[2] === 'N') {
+        if (ctrl && shift && (key === 'n' || key === 'N')) {
+          e.preventDefault();
+          if (addNewTrigger) { try { eval(addNewTrigger); } catch(ex) {} }
+        }
+      } else if (sc.keys.length === 1 && (sc.keys[0] === '+' || sc.keys[0] === '-')) {
+        if (!ctrl && !shift && key === sc.keys[0]) {
+          e.preventDefault();
+          var dir = sc.keys[0] === '+' ? 1 : -1;
+          var selRow = document.querySelector('tr.selected, tr.active, .item-row.selected, .item-row.active, tr:hover');
+          if (selRow) {
+            var qtyEl = selRow.querySelector('input[type="number"]');
+            if (qtyEl) {
+              var v = parseInt(qtyEl.value) || 0;
+              qtyEl.value = Math.max(0, v + dir);
+              qtyEl.dispatchEvent(new Event('input', {bubbles: true}));
+              qtyEl.dispatchEvent(new Event('change', {bubbles: true}));
+            }
+          }
+        }
+      }
+    }
+  });
+
+  // ===== Shortcuts Help Overlay =====
+  window.ddShowShortcuts = function() {
+    var overlay = document.getElementById('ddShortcutsOverlay');
+    if (!overlay) return;
+    var globalTable = document.getElementById('ddGlobalShortcuts');
+    var scList = [
+      { key: modKey + '+N', desc: 'New / Add item' },
+      { key: modKey + '+S', desc: 'Focus search / filter' },
+      { key: modKey + '+E', desc: 'Export data (JSON)' },
+      { key: modKey + '+I', desc: 'Import data (JSON)' },
+      { key: modKey + '+D', desc: 'Download template' },
+      { key: modKey + '+P', desc: 'Print' },
+      { key: modKey + '+Z', desc: 'Undo last action' },
+      { key: modKey + '+Y', desc: 'Redo' },
+      { key: '?', desc: 'Show this help' },
+    ];
+    globalTable.innerHTML = scList.map(function(s) {
+      return '<tr><td>' + ddFormatKbd(s.key) + '</td><td>' + (s.desc||'').replace(/&/g,'&amp;').replace(/</g,'&lt;') + '</td></tr>';
+    }).join('');
+
+    var tmplTable = document.getElementById('ddTemplateShortcuts');
+    var tmplHeader = document.getElementById('ddTemplateHeader');
+    if (tsc.length > 0) {
+      tmplHeader.style.display = 'block';
+      tmplTable.innerHTML = tsc.map(function(s) {
+        var kd = Array.isArray(s.keys) ? s.keys.join('+') : s.keys;
+        return '<tr><td>' + ddFormatKbd(kd) + '</td><td>' + ((s.desc||s.action||'').replace(/&/g,'&amp;').replace(/</g,'&lt;')) + '</td></tr>';
+      }).join('');
+    } else {
+      tmplHeader.style.display = 'none';
+      tmplTable.innerHTML = '';
+    }
+    overlay.classList.add('active');
+  };
+
+  window.ddHideShortcuts = function() {
+    var overlay = document.getElementById('ddShortcutsOverlay');
+    if (overlay) overlay.classList.remove('active');
+  };
+
+  document.addEventListener('keydown', function(e) {
+    if (e.key === 'Escape') {
+      var overlay = document.getElementById('ddShortcutsOverlay');
+      if (overlay && overlay.classList.contains('active')) ddHideShortcuts();
+    }
+  });
+
+  function ddFormatKbd(keyStr) {
+    return keyStr.split('+').map(function(k) {
+      var label = k;
+      if (k === 'Ctrl' || k === 'Cmd') label = modKey;
+      else if (k === 'Shift') label = 'Shift';
+      else if (k === 'Space') label = 'Space';
+      return '<span class="dd-kbd">' + label + '</span>';
+    }).join(' + ');
+  }
+
+  // ===== Init =====
+  loadUndoStack();
+  ddUpdateButtons();
+})();
+</script>
+
+
+  <div class="dd-shortcuts-overlay" id="ddShortcutsOverlay" onclick="if(event.target===this)ddHideShortcuts()">
+    <div class="dd-shortcuts-modal">
+      <button class="dd-shortcuts-close" onclick="ddHideShortcuts()">✕</button>
+      <h2>⌨️ Keyboard Shortcuts</h2>
+      <h3>Global Shortcuts</h3>
+      <table class="dd-shortcuts-table" id="ddGlobalShortcuts"></table>
+      <h3 id="ddTemplateHeader" style="display:none">Template Shortcuts</h3>
+      <table class="dd-shortcuts-table" id="ddTemplateShortcuts"></table>
+    </div>
+  </div>
+  <div class="dd-toast-container" id="ddToastContainer"></div>
+</body>
+</html>

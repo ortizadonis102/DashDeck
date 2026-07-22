@@ -1,0 +1,1207 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Invoice Tracker — DashDeck</title>
+<style>
+  :root {
+    --bg: #ffffff;
+    --bg-card: #f8fafc;
+    --bg-input: #f1f5f9;
+    --text: #0f172a;
+    --text-secondary: #475569;
+    --border: #e2e8f0;
+    --primary: #1e3a5f;
+    --primary-light: #2563eb;
+    --accent: #3b82f6;
+    --success: #10b981;
+    --warning: #f59e0b;
+    --danger: #ef4444;
+    --shadow: 0 1px 3px rgba(0,0,0,0.08);
+    --shadow-lg: 0 4px 12px rgba(0,0,0,0.1);
+  }
+  [data-theme="dark"] {
+    --bg: #0f172a;
+    --bg-card: #1e293b;
+    --bg-input: #334155;
+    --text: #f1f5f9;
+    --text-secondary: #94a3b8;
+    --border: #334155;
+    --primary: #3b82f6;
+    --primary-light: #60a5fa;
+    --shadow: 0 1px 3px rgba(0,0,0,0.3);
+    --shadow-lg: 0 4px 12px rgba(0,0,0,0.4);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.6;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+  }
+  .header {
+    background: var(--primary);
+    color: #fff;
+    padding: 1rem 1.5rem;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+  }
+  .header h1 { font-size: 1.4rem; font-weight: 700; }
+  .header-actions { display: flex; gap: 0.5rem; flex-wrap: wrap; }
+  .btn {
+    display: inline-flex; align-items: center; gap: 0.4rem;
+    padding: 0.5rem 1rem; border-radius: 8px; border: none;
+    font-size: 0.875rem; font-weight: 600; cursor: pointer;
+    transition: all 0.15s; white-space: nowrap;
+  }
+  .btn-primary { background: #fff; color: var(--primary); }
+  .btn-primary:hover { background: #e2e8f0; }
+  .btn-outline { background: transparent; color: #fff; border: 1.5px solid rgba(255,255,255,0.4); }
+  .btn-outline:hover { background: rgba(255,255,255,0.1); }
+  .btn-sm { padding: 0.35rem 0.75rem; font-size: 0.8rem; }
+  .btn-accent { background: var(--accent); color: #fff; }
+  .btn-accent:hover { opacity: 0.9; }
+  .btn-success { background: var(--success); color: #fff; }
+  .btn-success:hover { opacity: 0.9; }
+  .btn-warning { background: var(--warning); color: #000; }
+  .btn-warning:hover { opacity: 0.9; }
+  .btn-danger { background: var(--danger); color: #fff; }
+  .btn-danger:hover { opacity: 0.9; }
+  .btn-ghost { background: transparent; color: var(--text-secondary); border: 1px solid var(--border); }
+  .btn-ghost:hover { background: var(--bg-input); }
+  .btn-recur { background: #8b5cf6; color: #fff; }
+  .btn-recur:hover { opacity: 0.9; }
+  main { flex: 1; padding: 1.5rem; max-width: 1100px; margin: 0 auto; width: 100%; }
+  .filters {
+    display: flex; gap: 0.75rem; flex-wrap: wrap; margin-bottom: 1.25rem;
+    align-items: center;
+  }
+  select, input[type="text"], input[type="number"], input[type="date"], input[type="month"] {
+    padding: 0.5rem 0.75rem; border: 1.5px solid var(--border);
+    border-radius: 8px; font-size: 0.875rem; background: var(--bg-input);
+    color: var(--text); outline: none; transition: border-color 0.15s;
+  }
+  select:focus, input:focus { border-color: var(--accent); }
+  table { width: 100%; border-collapse: collapse; font-size: 0.875rem; }
+  th, td { padding: 0.75rem; text-align: left; border-bottom: 1px solid var(--border); }
+  th { background: var(--bg-card); font-weight: 600; color: var(--text-secondary); font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.05em; }
+  tr:hover td { background: var(--bg-card); }
+  .badge {
+    display: inline-block; padding: 0.2rem 0.6rem; border-radius: 12px;
+    font-size: 0.75rem; font-weight: 600; text-transform: uppercase; margin-right: 0.25rem;
+  }
+  .badge-draft { background: #e2e8f0; color: #475569; }
+  .badge-sent { background: #dbeafe; color: #1d4ed8; }
+  .badge-paid { background: #d1fae5; color: #065f46; }
+  .badge-overdue { background: #fee2e2; color: #991b1b; }
+  .badge-recurring { background: #ede9fe; color: #6d28d9; }
+  [data-theme="dark"] .badge-draft { background: #334155; color: #94a3b8; }
+  [data-theme="dark"] .badge-sent { background: #1e3a5f; color: #93c5fd; }
+  [data-theme="dark"] .badge-paid { background: #064e3b; color: #6ee7b7; }
+  [data-theme="dark"] .badge-overdue { background: #7f1d1d; color: #fca5a5; }
+  [data-theme="dark"] .badge-recurring { background: #3b1f7e; color: #c4b5fd; }
+  .modal-overlay {
+    display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.5);
+    z-index: 100; align-items: center; justify-content: center; padding: 1rem;
+  }
+  .modal-overlay.active { display: flex; }
+  .modal {
+    background: var(--bg); border-radius: 12px; padding: 1.5rem;
+    max-width: 700px; width: 100%; max-height: 90vh; overflow-y: auto;
+    box-shadow: var(--shadow-lg);
+  }
+  .modal h2 { margin-bottom: 1rem; font-size: 1.2rem; }
+  .form-group { margin-bottom: 1rem; }
+  .form-group label { display: block; font-weight: 600; margin-bottom: 0.3rem; font-size: 0.85rem; color: var(--text-secondary); }
+  .form-group input, .form-group select { width: 100%; }
+  .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem; }
+  .line-items { margin: 1rem 0; }
+  .line-item-row {
+    display: grid; grid-template-columns: 2fr 1fr 1fr 1fr 40px;
+    gap: 0.5rem; align-items: end; margin-bottom: 0.5rem;
+  }
+  .totals {
+    margin-top: 1rem; padding-top: 1rem; border-top: 2px solid var(--border);
+    text-align: right; font-size: 1rem;
+  }
+  .totals strong { font-size: 1.2rem; color: var(--primary-light); }
+  footer {
+    text-align: center; padding: 1rem; font-size: 0.8rem;
+    color: var(--text-secondary); border-top: 1px solid var(--border);
+  }
+  footer span { color: var(--accent); font-weight: 600; }
+  .empty-state {
+    text-align: center; padding: 3rem 1rem; color: var(--text-secondary);
+  }
+  .empty-state p { margin-top: 0.5rem; }
+  .action-cell { display: flex; gap: 0.25rem; flex-wrap: wrap; }
+  .summary-bar {
+    display: flex; gap: 1rem; flex-wrap: wrap; margin-bottom: 1.25rem;
+  }
+  .summary-card {
+    flex: 1; min-width: 150px; background: var(--bg-card);
+    border-radius: 10px; padding: 1rem; text-align: center;
+    border: 1px solid var(--border);
+  }
+  .summary-card .num { font-size: 1.75rem; font-weight: 700; }
+  .summary-card .lbl { font-size: 0.8rem; color: var(--text-secondary); margin-top: 0.25rem; }
+  .summary-card.revenue .num { color: var(--success); }
+  .summary-card.outstanding .num { color: var(--warning); }
+  .summary-card.overdue .num { color: var(--danger); }
+
+  /* Recurring section in modal */
+  .recurring-section {
+    margin-top: 0.75rem; padding: 1rem; border: 1.5px dashed var(--border);
+    border-radius: 8px; background: var(--bg-card);
+  }
+  .recurring-section h3 { font-size: 0.9rem; margin-bottom: 0.75rem; color: var(--accent); }
+  .recurring-toggle { display: flex; align-items: center; gap: 0.5rem; margin-bottom: 0.75rem; }
+  .recurring-toggle input[type="checkbox"] { width: auto; cursor: pointer; width: 18px; height: 18px; }
+  .recurring-toggle label { cursor: pointer; font-weight: 600; font-size: 0.9rem; user-select: none; }
+
+  /* Invoice style CSS classes */
+  .inv-preview { }
+
+  /* Professional (default) */
+  .inv-style-professional .inv-preview {
+    border: 2px solid var(--primary); border-radius: 4px;
+  }
+
+  /* Modern */
+  .inv-style-modern .inv-preview {
+    border: none; border-radius: 16px;
+    background: linear-gradient(135deg, var(--bg-card), var(--bg));
+    box-shadow: 0 2px 20px rgba(0,0,0,0.06);
+    padding: 2rem;
+  }
+  .inv-style-modern table th {
+    background: linear-gradient(135deg, var(--primary), var(--accent));
+    color: #fff; border-radius: 8px 8px 0 0;
+  }
+  .inv-style-modern table td { padding: 0.85rem 0.75rem; }
+  .inv-style-modern .badge {
+    border-radius: 20px; padding: 0.3rem 0.8rem;
+  }
+  @media print {
+    .inv-style-modern .inv-preview {
+      box-shadow: none; background: none;
+    }
+  }
+
+  /* Minimal */
+  .inv-style-minimal .inv-preview {
+    border: 1px solid #ccc; border-radius: 0;
+    padding: 1rem;
+  }
+  .inv-style-minimal table { font-size: 0.8rem; }
+  .inv-style-minimal table th {
+    background: transparent; color: var(--text); font-weight: 700;
+    border-bottom: 2px solid #000; text-transform: none; letter-spacing: 0;
+  }
+  .inv-style-minimal table td { padding: 0.4rem 0.5rem; border-bottom: 1px solid #ddd; }
+  .inv-style-minimal .badge {
+    border-radius: 0; background: transparent !important; border: 1px solid currentColor;
+    padding: 0.1rem 0.4rem;
+  }
+  .inv-style-minimal .header { background: #000; }
+  [data-theme="dark"] .inv-style-minimal .header { background: #1a1a2e; }
+  [data-theme="dark"] .inv-style-minimal table th { border-bottom-color: #fff; }
+  [data-theme="dark"] .inv-style-minimal table td { border-bottom-color: #555; }
+
+  /* Print styles */
+  @media print {
+    .header, .btn, .filters, .modal-overlay, footer, .summary-bar { display: none !important; }
+    body { background: #fff; color: #000; }
+    main { padding: 0; max-width: 100%; }
+    table { font-size: 11px; }
+    th { background: #f1f5f9; color: #000; }
+    th, td { border-color: #ccc; }
+    .badge { border: 1px solid #000; background: none !important; }
+    .inv-style-modern .inv-preview { box-shadow: none; background: none; padding: 0; }
+  }
+  @media (max-width: 768px) {
+    .form-row { grid-template-columns: 1fr; }
+    .line-item-row { grid-template-columns: 1fr 1fr; }
+    table { font-size: 0.75rem; }
+    th, td { padding: 0.5rem; }
+    .summary-card { min-width: 100%; }
+    .header h1 { font-size: 1.1rem; }
+  }
+
+    #settingsOverlay .modal{max-width:500px}
+    .settings-section{margin-bottom:1.25rem}
+    .settings-section h3{font-size:.9rem;font-weight:700;margin-bottom:.5rem;color:var(--text);display:flex;align-items:center;gap:.4rem}
+    .color-swatches{display:flex;gap:.5rem;flex-wrap:wrap}
+    .color-swatch{width:34px;height:34px;border-radius:50%;cursor:pointer;border:3px solid transparent;transition:all .15s;position:relative}
+    .color-swatch:hover{transform:scale(1.1)}
+    .color-swatch.active{border-color:var(--text);box-shadow:0 0 0 2px var(--bg)}
+    .color-swatch.active::after{content:'\2713';position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#fff;font-weight:700;font-size:.85rem;text-shadow:0 1px 2px rgba(0,0,0,.5)}
+    .style-options{display:flex;gap:.5rem;flex-wrap:wrap}
+    .style-option{border:2px solid var(--border);border-radius:8px;padding:.6rem .9rem;cursor:pointer;text-align:center;transition:all .15s;font-size:.85rem;font-weight:600;flex:1;min-width:90px}
+    .style-option:hover{border-color:var(--accent)}
+    .style-option.active{border-color:var(--accent);background:var(--bg-input);color:var(--accent)}
+
+    /* DashDeck: Undo/Redo & Shortcuts */
+    .dd-toast-container { position: fixed; bottom: 1.5rem; right: 1.5rem; z-index: 9999; display: flex; flex-direction: column; gap: 0.5rem; pointer-events: none; }
+    .dd-toast { background: var(--text); color: var(--bg); padding: 0.7rem 1.1rem; border-radius: 8px; font-size: 0.85rem; font-weight: 500; box-shadow: var(--shadow-lg); display: flex; align-items: center; gap: 0.6rem; animation: ddSlideIn 0.25s ease-out; pointer-events: auto; max-width: 380px; }
+    .dd-toast.fade-out { animation: ddSlideOut 0.3s ease-in forwards; }
+    @keyframes ddSlideIn { from { opacity: 0; transform: translateX(40px); } to { opacity: 1; transform: translateX(0); } }
+    @keyframes ddSlideOut { from { opacity: 1; transform: translateX(0); } to { opacity: 0; transform: translateX(40px); } }
+    .dd-toast .dd-toast-icon { font-size: 1.1rem; flex-shrink: 0; }
+    .btn-shortcut-help { background: transparent; color: #fff; border: 1.5px solid rgba(255,255,255,0.3); border-radius: 50%; width: 32px; height: 32px; display: inline-flex; align-items: center; justify-content: center; font-size: 0.85rem; font-weight: 700; cursor: pointer; transition: all 0.15s; flex-shrink: 0; }
+    .btn-shortcut-help:hover { background: rgba(255,255,255,0.15); border-color: rgba(255,255,255,0.6); }
+    .dd-shortcuts-overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.55); z-index: 1000; align-items: center; justify-content: center; padding: 1rem; }
+    .dd-shortcuts-overlay.active { display: flex; }
+    .dd-shortcuts-modal { background: var(--bg); border-radius: 12px; padding: 1.75rem; max-width: 600px; width: 100%; max-height: 85vh; overflow-y: auto; box-shadow: var(--shadow-lg); }
+    .dd-shortcuts-modal h2 { font-size: 1.2rem; margin-bottom: 1rem; display: flex; align-items: center; gap: 0.5rem; }
+    .dd-shortcuts-modal h3 { font-size: 0.95rem; margin: 1.25rem 0 0.6rem; color: var(--accent); }
+    .dd-shortcuts-table { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
+    .dd-shortcuts-table td { padding: 0.5rem 0.75rem; border-bottom: 1px solid var(--border); }
+    .dd-shortcuts-table td:first-child { font-weight: 600; white-space: nowrap; }
+    .dd-shortcuts-table td:last-child { color: var(--text-secondary); }
+    .dd-shortcuts-modal .dd-kbd { display: inline-block; background: var(--bg-input); border: 1px solid var(--border); border-radius: 4px; padding: 0.15rem 0.45rem; font-size: 0.78rem; font-family: monospace; font-weight: 600; margin: 0 0.15rem; }
+    .dd-shortcuts-close { position: sticky; top: 0; float: right; background: var(--bg-input); border: none; border-radius: 6px; width: 32px; height: 32px; display: flex; align-items: center; justify-content: center; cursor: pointer; font-size: 1rem; color: var(--text-secondary); }
+    .dd-shortcuts-close:hover { color: var(--text); background: var(--border); }
+    .btn-undo, .btn-redo { background: transparent; color: #fff; border: 1.5px solid rgba(255,255,255,0.3); border-radius: 8px; width: 34px; height: 34px; display: inline-flex; align-items: center; justify-content: center; font-size: 1rem; cursor: pointer; transition: all 0.15s; flex-shrink: 0; opacity: 0.7; }
+    .btn-undo:hover, .btn-redo:hover { background: rgba(255,255,255,0.15); opacity: 1; }
+    .btn-undo:disabled, .btn-redo:disabled { opacity: 0.25; cursor: default; background: transparent; }
+    @media print { .dd-toast-container, .dd-shortcuts-overlay, .btn-shortcut-help, .btn-undo, .btn-redo { display: none !important; } }
+
+    /* Time Import Modal */
+    .time-import-group { margin-bottom: 1rem; border: 1px solid var(--border); border-radius: 8px; overflow: hidden; }
+    .time-import-group-header { background: var(--bg-card); padding: 0.6rem 0.75rem; font-weight: 700; font-size: 0.85rem; color: var(--primary-light); cursor: pointer; display: flex; align-items: center; gap: 0.5rem; user-select: none; }
+    .time-import-group-header .group-hours { margin-left: auto; font-weight: 400; font-size: 0.8rem; color: var(--text-secondary); }
+    .time-import-entry { display: flex; align-items: center; gap: 0.5rem; padding: 0.55rem 0.75rem; border-bottom: 1px solid var(--border); font-size: 0.85rem; transition: background 0.1s; }
+    .time-import-entry:last-child { border-bottom: none; }
+    .time-import-entry:hover { background: var(--bg-card); }
+    .time-import-entry input[type="checkbox"] { width: 16px; height: 16px; cursor: pointer; accent-color: var(--accent); flex-shrink: 0; }
+    .time-import-entry .entry-info { flex: 1; min-width: 0; }
+    .time-import-entry .entry-desc { color: var(--text-secondary); font-size: 0.8rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .time-import-entry .entry-meta { font-size: 0.75rem; color: var(--text-secondary); white-space: nowrap; }
+    .time-import-empty { text-align: center; padding: 2rem 1rem; color: var(--text-secondary); }
+    .time-import-footer { display: flex; gap: 0.5rem; align-items: center; justify-content: space-between; padding-top: 1rem; border-top: 1px solid var(--border); margin-top: 1rem; flex-wrap: wrap; }
+    .time-import-footer label { font-size: 0.85rem; display: flex; align-items: center; gap: 0.4rem; cursor: pointer; user-select: none; }
+    .time-import-footer input[type="checkbox"] { width: 16px; height: 16px; cursor: pointer; accent-color: var(--accent); }
+    .time-import-rate { display: flex; align-items: center; gap: 0.3rem; font-size: 0.85rem; }
+    .time-import-rate input { width: 80px; }
+    .time-import-selectall { font-size: 0.8rem; color: var(--accent); cursor: pointer; user-select: none; }
+    .time-import-selectall:hover { text-decoration: underline; }
+
+    
+</style>
+</head>
+<body>
+
+<header class="header">
+  <h1>📄 Invoice Tracker</h1>
+  <div class="header-actions">
+    <button class="btn btn-outline btn-sm" onclick="toggleTheme()" id="themeBtn">🌙 Dark</button>
+    <button class="btn btn-outline btn-sm" onclick="oS()" title="Settings">⚙️</button>
+    <button class="btn btn-outline btn-sm" onclick="eD()" title="Export Data">📤</button>
+    <button class="btn btn-outline btn-sm" onclick="iD()" title="Import Data">📥</button>
+    <button class="btn btn-outline btn-sm" onclick="window.print()">🖨 Print</button>
+    <button class="btn btn-outline btn-sm" onclick="downloadTemplate()">⬇ Download</button>
+    <button class="btn btn-primary btn-sm" onclick="openModal('new')">+ New Invoice</button>
+    </div>
+</header>
+
+<main>
+  <div class="summary-bar" id="summaryBar"></div>
+
+  <div class="filters">
+    <select id="statusFilter" onchange="render()">
+      <option value="all">All Statuses</option>
+      <option value="draft">Draft</option>
+      <option value="sent">Sent</option>
+      <option value="paid">Paid</option>
+      <option value="overdue">Overdue</option>
+    </select>
+    <input type="text" id="searchInput" placeholder="Search client name..." oninput="render()">
+  </div>
+
+  <div id="invoiceList"></div>
+</main>
+
+<div class="modal-overlay" id="modalOverlay">
+  <div class="modal" id="modalContent">
+      <button class="btn-undo" onclick="ddUndo()" title="Undo (Ctrl+Z)" id="ddUndoBtn" disabled>↩</button>
+      <button class="btn-redo" onclick="ddRedo()" title="Redo (Ctrl+Y)" id="ddRedoBtn" disabled>↪</button>
+      <button class="btn-shortcut-help" onclick="ddShowShortcuts()" title="Keyboard Shortcuts (?)">?</button>
+    </div>
+</div>
+
+<div class="modal-overlay" id="settingsOverlay" onclick="if(event.target===this)document.getElementById('settingsOverlay').classList.remove('active')">
+  <div class="modal">
+    <h2>⚙️ Settings</h2>
+
+    <div class="settings-section">
+      <h3>🏢 Company Name</h3>
+      <input type="text" id="settingsCompany" placeholder="Your company name" style="width:100%">
+    </div>
+
+    <div class="settings-section">
+      <h3>💱 Currency Symbol</h3>
+      <input type="text" id="settingsCurrency" placeholder="$" maxlength="3" style="width:100%">
+    </div>
+
+    <div class="settings-section">
+      <h3>🎨 Accent Color</h3>
+      <div class="color-swatches" id="colorSwatches"></div>
+    </div>
+
+    <div class="settings-section">
+      <h3>📋 Invoice Style</h3>
+      <div class="style-options">
+        <div class="style-option active" data-style="professional" onclick="selStyle('professional')">🏛 Professional</div>
+        <div class="style-option" data-style="modern" onclick="selStyle('modern')">✨ Modern</div>
+        <div class="style-option" data-style="minimal" onclick="selStyle('minimal')">◽ Minimal</div>
+      </div>
+    </div>
+
+    <div style="display:flex;gap:0.5rem;justify-content:flex-end;margin-top:1rem;">
+      <button class="btn btn-ghost" onclick="rSt()">Reset Defaults</button>
+      <button class="btn btn-primary" onclick="cS()">Save Settings</button>
+      <button class="btn btn-ghost" onclick="document.getElementById('settingsOverlay').classList.remove('active')">Cancel</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="timeImportOverlay" onclick="if(event.target===this)document.getElementById('timeImportOverlay').classList.remove('active')">
+  <div class="modal" style="max-width:650px;">
+    <h2>📥 Import from Time Tracker</h2>
+    <div id="timeImportContent"></div>
+    <div class="time-import-footer">
+      <div style="display:flex;gap:0.75rem;align-items:center;flex-wrap:wrap;">
+        <label><input type="checkbox" id="timeImportMarkBilled" checked> Mark imported as billed</label>
+        <div class="time-import-rate">
+          <span>Hourly Rate:</span>
+          <span id="timeImportCurSym">$</span>
+          <input type="number" id="timeImportRate" value="50" min="0" step="0.01">
+        </div>
+      </div>
+      <div style="display:flex;gap:0.5rem;">
+        <button class="btn btn-ghost" onclick="document.getElementById('timeImportOverlay').classList.remove('active')">Cancel</button>
+        <button class="btn btn-primary" onclick="importSelectedTimeEntries()">Import Selected</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<footer>Built with <span>DashDeck</span> — Invoice Tracker</footer>
+
+<script>
+const STORAGE_KEY = 'dashdeck_invoices';
+var csym='$';
+
+function getInvoices() {
+  try { return JSON.parse(localStorage.getItem(STORAGE_KEY)) || []; }
+  catch { return []; }
+}
+
+function saveInvoices(invoices) {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(invoices));
+}
+
+function generateId() { return 'inv_' + Date.now() + '_' + Math.random().toString(36).slice(2,7); }
+
+function getNextRecurringDate(frequency, currentDate) {
+  var d = new Date(currentDate + 'T00:00:00');
+  switch(frequency) {
+    case 'weekly': d.setDate(d.getDate() + 7); break;
+    case 'monthly': d.setMonth(d.getMonth() + 1); break;
+    case 'quarterly': d.setMonth(d.getMonth() + 3); break;
+    case 'yearly': d.setFullYear(d.getFullYear() + 1); break;
+    default: d.setMonth(d.getMonth() + 1);
+  }
+  return d.toISOString().split('T')[0];
+}
+
+function openModal(mode, invoiceId) {
+  const overlay = document.getElementById('modalOverlay');
+  const content = document.getElementById('modalContent');
+  const invoice = mode === 'edit' ? getInvoices().find(function(i) { return i.id === invoiceId; }) : null;
+  var rec = invoice && invoice.recurring ? invoice.recurring : null;
+
+  content.innerHTML =
+    '<h2>' + (mode === 'new' ? 'New Invoice' : 'Edit Invoice') + '</h2>' +
+    '<div class="form-group"><label>Client Name</label><input id="invClient" value="' + (invoice ? escHtml(invoice.client) : '') + '"></div>' +
+    '<div class="form-row">' +
+      '<div class="form-group"><label>Date</label><input type="date" id="invDate" value="' + (invoice ? invoice.date : new Date().toISOString().split('T')[0]) + '"></div>' +
+      '<div class="form-group"><label>Status</label><select id="invStatus">' +
+        '<option value="draft"' + (invoice && invoice.status==='draft'?' selected':'') + '>Draft</option>' +
+        '<option value="sent"' + (invoice && invoice.status==='sent'?' selected':'') + '>Sent</option>' +
+        '<option value="paid"' + (invoice && invoice.status==='paid'?' selected':'') + '>Paid</option>' +
+        '<option value="overdue"' + (invoice && invoice.status==='overdue'?' selected':'') + '>Overdue</option>' +
+      '</select></div>' +
+    '</div>' +
+    '<div class="form-group"><label>Line Items</label></div>' +
+    '<div class="line-items" id="lineItemsContainer">' +
+      (invoice ? invoice.items : [{desc:'',qty:1,rate:0}]).map(function(item,i) {
+        return '<div class="line-item-row">' +
+          '<input placeholder="Description" value="' + escHtml(item.desc) + '" data-field="desc">' +
+          '<input type="number" placeholder="Qty" value="' + item.qty + '" data-field="qty" min="1" style="min-width:60px">' +
+          '<input type="number" placeholder="Rate" value="' + item.rate + '" data-field="rate" min="0" step="0.01" style="min-width:80px">' +
+          '<span class="line-total" style="align-self:center;font-weight:600;">' + csym + (item.qty*item.rate).toFixed(2) + '</span>' +
+          '<button class="btn btn-danger btn-sm" onclick="this.closest(\'.line-item-row\').remove();updateLineTotals();">✕</button>' +
+        '</div>';
+      }).join('') +
+    '</div>' +
+    '<button class="btn btn-ghost btn-sm" onclick="addLineItem()">+ Add Line Item</button>' +
+    '<button class="btn btn-accent btn-sm" onclick="openTimeImport()" style="margin-left:0.5rem;">📥 Import from Time Tracker</button>' +
+    '<div class="totals">Total: <strong id="modalTotal">$0.00</strong></div>' +
+
+    // Recurring section
+    '<div class="recurring-section">' +
+      '<div class="recurring-toggle">' +
+        '<input type="checkbox" id="recurringEnabled"' + (rec ? ' checked' : '') + ' onchange="toggleRecurringFields()">' +
+        '<label for="recurringEnabled">🔁 Make Recurring</label>' +
+      '</div>' +
+      '<div id="recurringFields" style="display:' + (rec ? 'block' : 'none') + '">' +
+        '<div class="form-row">' +
+          '<div class="form-group"><label>Frequency</label><select id="recFrequency">' +
+            '<option value="weekly"' + (rec && rec.frequency==='weekly'?' selected':'') + '>Weekly</option>' +
+            '<option value="monthly"' + (rec && rec.frequency==='monthly'?' selected':'') + '>Monthly</option>' +
+            '<option value="quarterly"' + (rec && rec.frequency==='quarterly'?' selected':'') + '>Quarterly</option>' +
+            '<option value="yearly"' + (rec && rec.frequency==='yearly'?' selected':'') + '>Yearly</option>' +
+          '</select></div>' +
+          '<div class="form-group"><label>Next Date</label><input type="date" id="recNextDate" value="' + (rec ? rec.nextDate : '') + '"></div>' +
+        '</div>' +
+        '<div class="form-group"><label>End Date <span style="font-weight:400;color:var(--text-secondary)">(optional)</span></label><input type="date" id="recEndDate" value="' + (rec && rec.endDate ? rec.endDate : '') + '"></div>' +
+      '</div>' +
+    '</div>' +
+
+    '<div style="margin-top:1rem;display:flex;gap:0.5rem;justify-content:flex-end;">' +
+      '<button class="btn btn-ghost" onclick="closeModal()">Cancel</button>' +
+      '<button class="btn btn-primary" onclick="saveInvoice(\'' + mode + '\',\'' + (invoice ? invoice.id : '') + '\')">Save Invoice</button>' +
+    '</div>';
+
+  overlay.classList.add('active');
+  updateLineTotals();
+
+  content.querySelectorAll('.line-item-row input').forEach(function(inp) {
+    inp.addEventListener('input', updateLineTotals);
+  });
+}
+
+function toggleRecurringFields() {
+  var enabled = document.getElementById('recurringEnabled').checked;
+  document.getElementById('recurringFields').style.display = enabled ? 'block' : 'none';
+  if (enabled && !document.getElementById('recNextDate').value) {
+    var invDate = document.getElementById('invDate').value;
+    document.getElementById('recNextDate').value = invDate;
+  }
+}
+
+function closeModal() {
+  document.getElementById('modalOverlay').classList.remove('active');
+}
+
+// === Time Tracker Import ===
+var impSelEntries = {}; // map of entry id -> true for selected entries
+var impHourlyRate = 50;
+
+function getTimeEntries() {
+  try { return JSON.parse(localStorage.getItem('dashdeck_timetracker')) || []; }
+  catch { return []; }
+}
+
+function saveTimeEntries(entries) {
+  localStorage.setItem('dashdeck_timetracker', JSON.stringify(entries));
+}
+
+function openTimeImport() {
+  var entries = getTimeEntries();
+  // Filter out already-billed entries
+  var available = entries.filter(function(e) { return !e.billed; });
+  impSelEntries = {};
+  
+  // Load hourly rate from settings
+  var s = gs();
+  impHourlyRate = s.hourlyRate || 50;
+  document.getElementById('timeImportRate').value = impHourlyRate;
+  document.getElementById('timeImportCurSym').textContent = csym;
+  
+  var content = document.getElementById('timeImportContent');
+  
+  if (available.length === 0) {
+    content.innerHTML = '<div class="time-import-empty"><h3>📭 No unbilled time entries</h3><p>Log some hours in the Time Tracker first, then come back to import them.</p></div>';
+  } else {
+    // Sort by date descending
+    available.sort(function(a, b) { return b.date.localeCompare(a.date) || ((b.start || '') > (a.start || '') ? 1 : -1); });
+    
+    // Group by project
+    var groups = {};
+    available.forEach(function(e) {
+      var key = e.project || 'Untitled';
+      if (!groups[key]) groups[key] = [];
+      groups[key].push(e);
+    });
+    
+    var html = '';
+    for (var project in groups) {
+      var items = groups[project];
+      var groupHours = items.reduce(function(s, e) { return s + (e.duration || 0); }, 0);
+      var groupHoursDisplay = (groupHours / 3600).toFixed(2);
+      html += '<div class="time-import-group">';
+      html += '<div class="time-import-group-header" onclick="var g=this.nextElementSibling;g.style.display=g.style.display===\'none\'?\'\':\'none\'">';
+      html += '📁 ' + escHtml(project) + '<span class="group-hours">' + groupHoursDisplay + ' hrs</span>';
+      html += '</div>';
+      html += '<div class="time-import-items">';
+      items.forEach(function(e) {
+        var hrs = ((e.duration || 0) / 3600).toFixed(2);
+        html += '<div class="time-import-entry">';
+        html += '<input type="checkbox" id="impchk_' + e.id + '" onchange="toggleImportEntry(\'' + e.id + '\', this.checked)" onclick="event.stopPropagation()">';
+        html += '<div class="entry-info" onclick="var cb=document.getElementById(\'impchk_' + e.id + '\');cb.checked=!cb.checked;toggleImportEntry(\'' + e.id + '\', cb.checked)">';
+        html += '<div>' + escHtml(e.description || 'No description') + '</div>';
+        html += '<div class="entry-desc">' + e.date + ' · ' + hrs + ' hrs</div>';
+        html += '</div>';
+        html += '</div>';
+      });
+      html += '</div>';
+      html += '</div>';
+    }
+    html += '<div class="time-import-selectall" onclick="toggleAllImportEntries(this)">Select All / Deselect All</div>';
+    content.innerHTML = html;
+  }
+  
+  document.getElementById('timeImportOverlay').classList.add('active');
+}
+
+function toggleImportEntry(id, checked) {
+  if (checked) {
+    impSelEntries[id] = true;
+  } else {
+    delete impSelEntries[id];
+  }
+}
+
+function toggleAllImportEntries(el) {
+  var allChecked = Object.keys(impSelEntries).length > 0;
+  var checkboxes = document.querySelectorAll('#timeImportContent input[type="checkbox"]');
+  // Toggle: if any are selected, deselect all; otherwise select all
+  impSelEntries = {};
+  if (!allChecked) {
+    checkboxes.forEach(function(cb) {
+      cb.checked = true;
+      impSelEntries[cb.id.replace('impchk_', '')] = true;
+    });
+  } else {
+    checkboxes.forEach(function(cb) {
+      cb.checked = false;
+    });
+  }
+  if (el) el.textContent = allChecked ? 'Select All' : 'Deselect All';
+}
+
+function importSelectedTimeEntries() {
+  var selectedIds = Object.keys(impSelEntries);
+  if (selectedIds.length === 0) {
+    alert('Please select at least one time entry to import.');
+    return;
+  }
+  
+  var rate = parseFloat(document.getElementById('timeImportRate').value) || 0;
+  if (rate <= 0) {
+    alert('Please enter a valid hourly rate.');
+    return;
+  }
+  
+  var markBilled = document.getElementById('timeImportMarkBilled').checked;
+  var allEntries = getEntries(); // invoices function, not time entries!
+  var timeEntries = getTimeEntries();
+  
+  // Add each selected entry as a line item
+  selectedIds.forEach(function(id) {
+    var te = null;
+    for (var i = 0; i < timeEntries.length; i++) {
+      if (timeEntries[i].id === id) { te = timeEntries[i]; break; }
+    }
+    if (!te) return;
+    
+    var hrs = (te.duration || 0) / 3600;
+    var desc = (te.project || 'Untitled') + ' — ' + (te.description || 'No description');
+    
+    // Add as line item in the modal
+    var container = document.getElementById('lineItemsContainer');
+    var row = document.createElement('div');
+    row.className = 'line-item-row';
+    row.innerHTML =
+      '<input placeholder="Description" data-field="desc" value="' + escHtml(desc) + '">' +
+      '<input type="number" placeholder="Qty" value="' + hrs.toFixed(2) + '" data-field="qty" min="0.01" step="0.25" style="min-width:60px">' +
+      '<input type="number" placeholder="Rate" value="' + rate.toFixed(2) + '" data-field="rate" min="0" step="0.01" style="min-width:80px">' +
+      '<span class="line-total" style="align-self:center;font-weight:600;">' + csym + (hrs * rate).toFixed(2) + '</span>' +
+      '<button class="btn btn-danger btn-sm" onclick="this.closest(\'.line-item-row\').remove();updateLineTotals();">✕</button>';
+    container.appendChild(row);
+    row.querySelectorAll('input').forEach(function(inp) {
+      inp.addEventListener('input', updateLineTotals);
+    });
+    
+    // Mark as billed if requested
+    if (markBilled) {
+      te.billed = true;
+      te.billedDate = new Date().toISOString().split('T')[0];
+    }
+  });
+  
+  // Save time entries if we marked any as billed
+  if (markBilled) {
+    saveTimeEntries(timeEntries);
+  }
+  
+  updateLineTotals();
+  document.getElementById('timeImportOverlay').classList.remove('active');
+}
+
+// === End Time Tracker Import ===
+
+function addLineItem() {
+  const container = document.getElementById('lineItemsContainer');
+  const row = document.createElement('div');
+  row.className = 'line-item-row';
+  row.innerHTML =
+    '<input placeholder="Description" data-field="desc">' +
+    '<input type="number" placeholder="Qty" value="1" data-field="qty" min="1" style="min-width:60px">' +
+    '<input type="number" placeholder="Rate" value="0" data-field="rate" min="0" step="0.01" style="min-width:80px">' +
+    '<span class="line-total" style="align-self:center;font-weight:600;">$0.00</span>' +
+    '<button class="btn btn-danger btn-sm" onclick="this.closest(\'.line-item-row\').remove();updateLineTotals();">✕</button>';
+  container.appendChild(row);
+  row.querySelectorAll('input').forEach(function(inp) {
+    inp.addEventListener('input', updateLineTotals);
+  });
+  updateLineTotals();
+}
+
+function updateLineTotals() {
+  const rows = document.querySelectorAll('.line-item-row');
+  let total = 0;
+  rows.forEach(function(row) {
+    const qty = parseFloat(row.querySelector('[data-field="qty"]').value) || 0;
+    const rate = parseFloat(row.querySelector('[data-field="rate"]').value) || 0;
+    const amt = qty * rate;
+    row.querySelector('.line-total').textContent = csym + amt.toFixed(2);
+    total += amt;
+  });
+  const el = document.getElementById('modalTotal');
+  if (el) el.textContent = csym + total.toFixed(2);
+}
+
+function saveInvoice(mode, id) {
+  const client = document.getElementById('invClient').value.trim();
+  if (!client) { alert('Please enter a client name.'); return; }
+  const date = document.getElementById('invDate').value;
+  const status = document.getElementById('invStatus').value;
+
+  const items = [];
+  document.querySelectorAll('.line-item-row').forEach(function(row) {
+    const desc = row.querySelector('[data-field="desc"]').value.trim();
+    const qty = parseFloat(row.querySelector('[data-field="qty"]').value) || 0;
+    const rate = parseFloat(row.querySelector('[data-field="rate"]').value) || 0;
+    if (desc && qty > 0) items.push({ desc: desc, qty: qty, rate: rate, amount: qty * rate });
+  });
+  if (items.length === 0) { alert('Please add at least one line item.'); return; }
+
+  const invoices = getInvoices();
+  const total = items.reduce(function(s,i) { return s + i.amount; }, 0);
+
+  var invoiceObj = { id: mode === 'new' ? generateId() : id, client: client, date: date, status: status, items: items, total: total };
+
+  // Handle recurring
+  var recEnabled = document.getElementById('recurringEnabled').checked;
+  if (recEnabled) {
+    var recFreq = document.getElementById('recFrequency').value;
+    var recNext = document.getElementById('recNextDate').value;
+    var recEnd = document.getElementById('recEndDate').value;
+    if (!recNext) { alert('Please set a next date for the recurring invoice.'); return; }
+    invoiceObj.recurring = { frequency: recFreq, nextDate: recNext, endDate: recEnd || null };
+  } else {
+    invoiceObj.recurring = null;
+  }
+
+  if (mode === 'new') {
+    invoices.push(invoiceObj);
+  } else {
+    const idx = invoices.findIndex(function(i) { return i.id === id; });
+    if (idx >= 0) invoices[idx] = invoiceObj;
+  }
+
+  saveInvoices(invoices);
+  closeModal();
+  render();
+}
+
+function deleteInvoice(id) {
+  if (!confirm('Delete this invoice?')) return;
+  const invoices = getInvoices().filter(function(i) { return i.id !== id; });
+  saveInvoices(invoices);
+  render();
+}
+
+function updateStatus(id, newStatus) {
+  const invoices = getInvoices();
+  const idx = invoices.findIndex(function(i) { return i.id === id; });
+  if (idx >= 0) {
+    invoices[idx].status = newStatus;
+    saveInvoices(invoices);
+    render();
+  }
+}
+
+function generateNextInvoice(id) {
+  var invoices = getInvoices();
+  var idx = invoices.findIndex(function(i) { return i.id === id; });
+  if (idx < 0) return;
+  var inv = invoices[idx];
+  if (!inv.recurring) return;
+
+  var rec = inv.recurring;
+  var nextDate = rec.nextDate;
+  var endDate = rec.endDate;
+
+  // Check if we've passed the end date
+  if (endDate && nextDate > endDate) {
+    alert('Recurrence end date has been reached. No more invoices will be generated.');
+    return;
+  }
+
+  // Create new invoice based on original
+  var newInv = {
+    id: generateId(),
+    client: inv.client,
+    date: nextDate,
+    status: 'draft',
+    items: inv.items.map(function(item) { return { desc: item.desc, qty: item.qty, rate: item.rate, amount: item.amount }; }),
+    total: inv.total,
+    recurring: null // the new instance is not recurring itself
+  };
+  invoices.push(newInv);
+
+  // Update next date on original
+  var newNextDate = getNextRecurringDate(rec.frequency, nextDate);
+  rec.nextDate = newNextDate;
+
+  // If next date is past end date, remove recurring from original
+  if (endDate && newNextDate > endDate) {
+    invoices[idx].recurring = null;
+  }
+
+  saveInvoices(invoices);
+  render();
+  alert('Next recurring invoice generated for ' + nextDate + ' (#' + newInv.id.slice(-6).toUpperCase() + ')');
+}
+
+function render() {
+  const invoices = getInvoices();
+  const statusFilter = document.getElementById('statusFilter').value;
+  const search = document.getElementById('searchInput').value.toLowerCase();
+
+  let filtered = invoices;
+  if (statusFilter !== 'all') filtered = filtered.filter(function(i) { return i.status === statusFilter; });
+  if (search) filtered = filtered.filter(function(i) { return i.client.toLowerCase().includes(search); });
+
+  // Summary
+  const totalRevenue = invoices.filter(function(i) { return i.status === 'paid'; }).reduce(function(s,i) { return s + i.total; }, 0);
+  const outstanding = invoices.filter(function(i) { return i.status === 'sent'; }).reduce(function(s,i) { return s + i.total; }, 0);
+  const overdue = invoices.filter(function(i) { return i.status === 'overdue'; }).reduce(function(s,i) { return s + i.total; }, 0);
+  const totalCount = invoices.length;
+
+  document.getElementById('summaryBar').innerHTML =
+    '<div class="summary-card"><div class="num">' + totalCount + '</div><div class="lbl">Total Invoices</div></div>' +
+    '<div class="summary-card revenue"><div class="num">' + csym + totalRevenue.toFixed(2) + '</div><div class="lbl">Collected</div></div>' +
+    '<div class="summary-card outstanding"><div class="num">' + csym + outstanding.toFixed(2) + '</div><div class="lbl">Outstanding</div></div>' +
+    '<div class="summary-card overdue"><div class="num">' + csym + overdue.toFixed(2) + '</div><div class="lbl">Overdue</div></div>';
+
+  // Table
+  if (filtered.length === 0) {
+    document.getElementById('invoiceList').innerHTML =
+      '<div class="empty-state">' +
+        '<h3>📭 No invoices found</h3>' +
+        '<p>Create your first invoice to get started.</p>' +
+      '</div>';
+    return;
+  }
+
+  document.getElementById('invoiceList').innerHTML =
+    '<div style="overflow-x:auto;">' +
+    '<table class="inv-preview">' +
+      '<thead><tr>' +
+        '<th>Invoice</th><th>Client</th><th>Date</th><th>Total</th><th>Status</th><th>Actions</th>' +
+      '</tr></thead>' +
+      '<tbody>' +
+        filtered.map(function(inv) {
+          var badges = '<span class="badge badge-' + inv.status + '">' + inv.status + '</span>';
+          if (inv.recurring) {
+            badges += ' <span class="badge badge-recurring">🔁 Recurring (' + inv.recurring.frequency + ')</span>';
+          }
+          var actions =
+            '<button class="btn btn-ghost btn-sm" onclick="openModal(\'edit\',\'' + inv.id + '\')" title="Edit">✏️</button>' +
+            (inv.status !== 'paid' ? '<button class="btn btn-success btn-sm" onclick="updateStatus(\'' + inv.id + '\',\'paid\')" title="Mark Paid">✓</button>' : '') +
+            (inv.status !== 'sent' && inv.status !== 'paid' ? '<button class="btn btn-warning btn-sm" onclick="updateStatus(\'' + inv.id + '\',\'sent\')" title="Mark Sent">📤</button>' : '') +
+            (inv.status !== 'overdue' && inv.status !== 'paid' ? '<button class="btn btn-danger btn-sm" onclick="updateStatus(\'' + inv.id + '\',\'overdue\')" title="Mark Overdue">⚠</button>' : '') +
+            '<button class="btn btn-danger btn-sm" onclick="deleteInvoice(\'' + inv.id + '\')" title="Delete">🗑</button>';
+          if (inv.recurring) {
+            actions += ' <button class="btn btn-recur btn-sm" onclick="generateNextInvoice(\'' + inv.id + '\')" title="Generate Next">▶ Next</button>';
+          }
+          return '<tr>' +
+            '<td style="font-weight:600;">#' + inv.id.slice(-6).toUpperCase() + '</td>' +
+            '<td>' + escHtml(inv.client) + '</td>' +
+            '<td>' + inv.date + '</td>' +
+            '<td><strong>' + csym + inv.total.toFixed(2) + '</strong></td>' +
+            '<td>' + badges + '</td>' +
+            '<td class="action-cell">' + actions + '</td>' +
+          '</tr>';
+        }).join('') +
+      '</tbody>' +
+    '</table>' +
+    '</div>';
+}
+
+function escHtml(s) {
+  return (s || '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+function toggleTheme() {
+  const html = document.documentElement;
+  const isLight = html.getAttribute('data-theme') === 'light';
+  html.setAttribute('data-theme', isLight ? 'dark' : 'light');
+  document.getElementById('themeBtn').textContent = isLight ? '☀️ Light' : '🌙 Dark';
+  localStorage.setItem('dashdeck_theme', isLight ? 'dark' : 'light');
+  aas();
+}
+
+function downloadTemplate() {
+  aas();
+  const html = document.documentElement.outerHTML;
+  const blob = new Blob(['<!DOCTYPE html>\n' + html], {type: 'text/html'});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = 'dashdeck-invoice-tracker.html'; a.click();
+  URL.revokeObjectURL(url);
+}
+
+// Init
+(function() {
+  const saved = localStorage.getItem('dashdeck_theme');
+  if (saved === 'dark') {
+    document.documentElement.setAttribute('data-theme', 'dark');
+    document.getElementById('themeBtn').textContent = '☀️ Light';
+  }
+  aas();
+  render();
+})();
+
+const SK='dashdeck_settings';
+const PC=[{n:'Navy',v:'#1e3a5f'},{n:'Teal',v:'#0d9488'},{n:'Emerald',v:'#059669'},{n:'Burgundy',v:'#9d174d'},{n:'Slate',v:'#475569'},{n:'Charcoal',v:'#1e293b'}];
+function gs(){try{return JSON.parse(localStorage.getItem(SK))||{}}catch(e){return{}}}
+function ss(s){localStorage.setItem(SK,JSON.stringify(s))}
+function apc(c){var r=document.documentElement,d=r.getAttribute('data-theme')==='dark';r.style.setProperty('--primary',c);r.style.setProperty('--primary-light',d?lc(c,0.3):c);r.style.setProperty('--accent',d?lc(c,0.15):c)}
+function lc(h,a){var n=parseInt(h.replace('#',''),16),rr=Math.min(255,(n>>16)+Math.round(255*a)),gg=Math.min(255,((n>>8)&0xFF)+Math.round(255*a)),bb=Math.min(255,(n&0xFF)+Math.round(255*a));return '#'+((rr<<16)|(gg<<8)|bb).toString(16).padStart(6,'0')}
+function uf(){var s=gs(),f=document.querySelector('footer');if(f&&s.companyName){var sp=f.querySelector('span');if(sp){sp.textContent=s.companyName;if(f.innerHTML.indexOf('· Powered')===-1)f.innerHTML=f.innerHTML.replace(/<\/footer>/,' · Powered by DashDeck</footer>')}}}
+function aas(){var s=gs();if(s.primaryColor)apc(s.primaryColor);uf();ais()}
+function ais(){var s=gs();var st=s.invoiceStyle||'professional';document.body.className=document.body.className.replace(/inv-style-\w+/g,'');document.body.classList.add('inv-style-'+st);var opts=document.querySelectorAll('.style-option');opts.forEach(function(o){o.classList.toggle('active',o.dataset.style===st)})}
+function oS(){var o=document.getElementById('settingsOverlay'),s=gs();document.getElementById('settingsCompany').value=s.companyName||'';document.getElementById('settingsCurrency').value=s.currency||'$';rCS(s.primaryColor);uSI(s.invoiceStyle||'professional');o.classList.add('active')}
+function cS(){var s=gs();s.companyName=document.getElementById('settingsCompany').value.trim();s.currency=document.getElementById('settingsCurrency').value.trim()||'$';csym=s.currency;var w=document.querySelector('.color-swatch.active');if(w)s.primaryColor=w.dataset.color;var so=document.querySelector('.style-option.active');if(so)s.invoiceStyle=so.dataset.style;ss(s);document.getElementById('settingsOverlay').classList.remove('active');aas();render()}
+function rSt(){localStorage.removeItem(SK);csym='$';var r=document.documentElement,d=r.getAttribute('data-theme')=='dark';r.style.setProperty('--primary',d?'#3b82f6':'#1e3a5f');r.style.setProperty('--primary-light',d?'#60a5fa':'#2563eb');r.style.setProperty('--accent',d?'#3b82f6':'#3b82f6');var f=document.querySelector('footer');if(f)f.innerHTML='Built with <span>DashDeck</span> — Invoice Tracker';document.body.className=document.body.className.replace(/inv-style-\w+/g,'');document.body.classList.add('inv-style-professional');document.getElementById('settingsOverlay').classList.remove('active');render()}
+function rCS(a){var c=document.getElementById('colorSwatches');c.innerHTML='';PC.forEach(function(p){var s=document.createElement('span');s.className='color-swatch'+(p.v===a?' active':'');s.dataset.color=p.v;s.style.background=p.v;s.title=p.n;s.onclick=function(){document.querySelectorAll('.color-swatch').forEach(function(x){x.classList.remove('active')});s.classList.add('active')};c.appendChild(s)})}
+function selStyle(st){document.querySelectorAll('.style-option').forEach(function(o){o.classList.toggle('active',o.dataset.style===st)})}
+function uSI(st){document.querySelectorAll('.style-option').forEach(function(o){o.classList.toggle('active',o.dataset.style===st)})}
+var TN='invoice-tracker',TV=1;
+function eD(){var d={};Object.keys(localStorage).filter(function(k){return k.startsWith('dashdeck_')&&k!==SK&&k!=='dashdeck_theme'&&k!=='dashdeck_timer_state'}).forEach(function(k){try{d[k]=JSON.parse(localStorage.getItem(k))}catch(e){d[k]=localStorage.getItem(k)}});var o={version:TV,template:TN,exportedAt:new Date().toISOString(),data:d};var b=new Blob([JSON.stringify(o,null,2)],{type:'application/json'});var u=URL.createObjectURL(b);var a=document.createElement('a');a.href=u;a.download=TN+'-backup-'+new Date().toISOString().split('T')[0]+'.json';a.click();URL.revokeObjectURL(u)}
+function iD(){var inp=document.createElement('input');inp.type='file';inp.accept='.json';inp.onchange=function(e){var f=e.target.files[0];if(!f)return;var r=new FileReader();r.onload=function(ev){try{var o=JSON.parse(ev.target.result);if(!o.version||!o.data){alert('Invalid backup file.');return}if(!confirm('This will replace all current data. Continue?'))return;Object.entries(o.data).forEach(function(e){localStorage.setItem(e[0],typeof e[1]==='string'?e[1]:JSON.stringify(e[1]))});alert('Data imported!');render()}catch(err){alert('Error: '+err.message)}};r.readAsText(f)};inp.click()}
+
+</script>
+
+<script>
+// ===== DashDeck Undo/Redo + Keyboard Shortcuts v4 =====
+(function() {
+  var TN = "invoice-tracker";
+  var storageKeys = ["dashdeck_invoices", "dashdeck_timetracker"];
+  var UNDO_KEY = 'dashdeck_undo_' + TN;
+  var MAX_UNDO = 20;
+  var isMac = /Mac|iPod|iPhone|iPad/.test(navigator.platform || ((navigator.userAgentData && navigator.userAgentData.platform) || ''));
+  var modKey = isMac ? 'Cmd' : 'Ctrl';
+  var undoStack = [];
+  var redoStack = [];
+  var ignoreNextSave = false;
+  var tsc = [{"keys":["Ctrl","Shift","N"],"desc":"New invoice"}];
+  var addNewTrigger = document.querySelector('.header-actions .btn-primary')?.click();
+  var searchInputId = "searchInput";
+
+  function loadUndoStack() {
+    try { 
+      var d = JSON.parse(sessionStorage.getItem(UNDO_KEY));
+      if (d && Array.isArray(d.stack)) undoStack = d.stack;
+      redoStack = [];
+    } catch(e) { undoStack = []; redoStack = []; }
+  }
+
+  function saveUndoStack() {
+    try { sessionStorage.setItem(UNDO_KEY, JSON.stringify({ stack: undoStack })); } catch(e) {}
+  }
+
+  function statesEqual(a, b) {
+    var ka = Object.keys(a);
+    if (ka.length !== Object.keys(b).length) return false;
+    for (var i = 0; i < ka.length; i++) {
+      if (a[ka[i]] !== b[ka[i]]) return false;
+    }
+    return true;
+  }
+
+  function ddCaptureState(desc) {
+    if (ignoreNextSave) { ignoreNextSave = false; return; }
+    var state = {};
+    storageKeys.forEach(function(k) { state[k] = localStorage.getItem(k); });
+    if (undoStack.length > 0 && statesEqual(undoStack[undoStack.length - 1].state, state)) return;
+    undoStack.push({ desc: desc || 'Change', state: state, ts: Date.now() });
+    if (undoStack.length > MAX_UNDO) undoStack.shift();
+    redoStack = [];
+    saveUndoStack();
+    ddUpdateButtons();
+  }
+
+  function ddRestoreState(entry, fromRedo) {
+    ignoreNextSave = true;
+    storageKeys.forEach(function(k) {
+      if (entry.state[k] !== undefined && entry.state[k] !== null) {
+        localStorage.setItem(k, entry.state[k]);
+      } else {
+        localStorage.removeItem(k);
+      }
+    });
+    if (typeof render === 'function') render();
+    ddUpdateButtons();
+    ddToast((fromRedo ? 'Redo' : 'Undo') + ': ' + (entry.desc || 'change'));
+    setTimeout(function(){ ignoreNextSave = false; }, 100);
+  }
+
+  window.ddUndo = function() {
+    if (undoStack.length === 0) return;
+    var current = {};
+    storageKeys.forEach(function(k) { current[k] = localStorage.getItem(k); });
+    redoStack.push({ desc: undoStack[undoStack.length-1].desc, state: current, ts: Date.now() });
+    var entry = undoStack.pop();
+    ddRestoreState(entry, false);
+    saveUndoStack();
+  };
+
+  window.ddRedo = function() {
+    if (redoStack.length === 0) return;
+    var entry = redoStack.pop();
+    var current = {};
+    storageKeys.forEach(function(k) { current[k] = localStorage.getItem(k); });
+    undoStack.push({ desc: entry.desc, state: current, ts: Date.now() });
+    ddRestoreState(entry, true);
+    saveUndoStack();
+  };
+
+  window.ddPushUndo = function(desc) { ddCaptureState(desc); };
+
+  function ddUpdateButtons() {
+    var ub = document.getElementById('ddUndoBtn');
+    var rb = document.getElementById('ddRedoBtn');
+    if (ub) ub.disabled = undoStack.length === 0;
+    if (rb) rb.disabled = redoStack.length === 0;
+  }
+
+  function ddToast(msg) {
+    var container = document.getElementById('ddToastContainer');
+    if (!container) return;
+    var toast = document.createElement('div');
+    toast.className = 'dd-toast';
+    toast.innerHTML = '<span class="dd-toast-icon">↩</span><span>' + (msg||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;') + '</span>';
+    container.appendChild(toast);
+    setTimeout(function() {
+      toast.classList.add('fade-out');
+      setTimeout(function() { if (toast.parentNode) toast.remove(); }, 350);
+    }, 2500);
+  }
+
+  // Intercept localStorage changes for auto-undo
+  var _origSetItem = localStorage.setItem;
+  localStorage.setItem = function(key, value) {
+    if (storageKeys.indexOf(key) !== -1 && !ignoreNextSave) {
+      var old = localStorage.getItem(key);
+      if (old !== value) {
+        var state = {};
+        storageKeys.forEach(function(k) { state[k] = k === key ? old : localStorage.getItem(k); });
+        if (undoStack.length === 0 || !statesEqual(undoStack[undoStack.length-1].state, state)) {
+          undoStack.push({ desc: 'Updated ' + key.replace('dashdeck_',''), state: state, ts: Date.now() });
+          if (undoStack.length > MAX_UNDO) undoStack.shift();
+          redoStack = [];
+          saveUndoStack();
+          ddUpdateButtons();
+        }
+      }
+    }
+    return _origSetItem.call(localStorage, key, value);
+  };
+
+  // ===== Keyboard Shortcuts =====
+  function isEditable(el) {
+    if (!el) return false;
+    var tag = el.tagName;
+    if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return true;
+    if (el.isContentEditable) return true;
+    return false;
+  }
+
+  document.addEventListener('keydown', function(e) {
+    if (isEditable(e.target)) return;
+    var ctrl = e.ctrlKey || e.metaKey;
+    var shift = e.shiftKey;
+    var key = e.key;
+
+    if (ctrl && !shift && (key === 'n' || key === 'N')) {
+      e.preventDefault();
+      if (addNewTrigger) { try { addNewTrigger(); } catch(ex) {} }
+    }
+    if (ctrl && !shift && (key === 's' || key === 'S')) {
+      e.preventDefault();
+      if (searchInputId) { var si = document.getElementById(searchInputId); if (si) { si.focus(); si.select(); } }
+    }
+    if (ctrl && !shift && (key === 'e' || key === 'E')) {
+      e.preventDefault();
+      if (typeof eD === 'function') eD();
+    }
+    if (ctrl && !shift && (key === 'i' || key === 'I')) {
+      e.preventDefault();
+      if (typeof iD === 'function') iD();
+    }
+    if (ctrl && !shift && (key === 'd' || key === 'D')) {
+      e.preventDefault();
+      if (typeof downloadTemplate === 'function') downloadTemplate();
+    }
+    if (ctrl && !shift && (key === 'p' || key === 'P')) {
+      e.preventDefault();
+      window.print();
+    }
+    if (ctrl && !shift && (key === 'z' || key === 'Z')) {
+      e.preventDefault();
+      window.ddUndo();
+    }
+    if ((ctrl && !shift && (key === 'y' || key === 'Y')) || (ctrl && shift && (key === 'z' || key === 'Z'))) {
+      e.preventDefault();
+      window.ddRedo();
+    }
+    if (!ctrl && !shift && key === '?') {
+      e.preventDefault();
+      ddShowShortcuts();
+    }
+
+    // Template-specific shortcuts
+    for (var i = 0; i < tsc.length; i++) {
+      var sc = tsc[i];
+      if (sc.keys.length === 1 && sc.keys[0] === 'Space') {
+        if (!ctrl && !shift && key === ' ') {
+          e.preventDefault();
+          var tb = document.querySelector('.btn-timer');
+          if (tb) tb.click();
+        }
+      } else if (sc.keys.length === 3 && sc.keys[0] === 'Ctrl' && sc.keys[1] === 'Shift' && sc.keys[2] === 'N') {
+        if (ctrl && shift && (key === 'n' || key === 'N')) {
+          e.preventDefault();
+          if (addNewTrigger) { try { addNewTrigger(); } catch(ex) {} }
+        }
+      } else if (sc.keys.length === 1 && (sc.keys[0] === '+' || sc.keys[0] === '-')) {
+        if (!ctrl && !shift && key === sc.keys[0]) {
+          e.preventDefault();
+          var dir = sc.keys[0] === '+' ? 1 : -1;
+          var selRow = document.querySelector('tr.selected, tr.active, .item-row.selected, .item-row.active, tr:hover');
+          if (selRow) {
+            var qtyEl = selRow.querySelector('input[type="number"]');
+            if (qtyEl) {
+              var v = parseInt(qtyEl.value) || 0;
+              qtyEl.value = Math.max(0, v + dir);
+              qtyEl.dispatchEvent(new Event('input', {bubbles: true}));
+              qtyEl.dispatchEvent(new Event('change', {bubbles: true}));
+            }
+          }
+        }
+      }
+    }
+  });
+
+  // ===== Shortcuts Help Overlay =====
+  window.ddShowShortcuts = function() {
+    var overlay = document.getElementById('ddShortcutsOverlay');
+    if (!overlay) return;
+    var globalTable = document.getElementById('ddGlobalShortcuts');
+    var scList = [
+      { key: modKey + '+N', desc: 'New / Add item' },
+      { key: modKey + '+S', desc: 'Focus search / filter' },
+      { key: modKey + '+E', desc: 'Export data (JSON)' },
+      { key: modKey + '+I', desc: 'Import data (JSON)' },
+      { key: modKey + '+D', desc: 'Download template' },
+      { key: modKey + '+P', desc: 'Print' },
+      { key: modKey + '+Z', desc: 'Undo last action' },
+      { key: modKey + '+Y', desc: 'Redo' },
+      { key: '?', desc: 'Show this help' },
+    ];
+    globalTable.innerHTML = scList.map(function(s) {
+      return '<tr><td>' + ddFormatKbd(s.key) + '</td><td>' + (s.desc||'').replace(/&/g,'&amp;').replace(/</g,'&lt;') + '</td></tr>';
+    }).join('');
+
+    var tmplTable = document.getElementById('ddTemplateShortcuts');
+    var tmplHeader = document.getElementById('ddTemplateHeader');
+    if (tsc.length > 0) {
+      tmplHeader.style.display = 'block';
+      tmplTable.innerHTML = tsc.map(function(s) {
+        var kd = Array.isArray(s.keys) ? s.keys.join('+') : s.keys;
+        return '<tr><td>' + ddFormatKbd(kd) + '</td><td>' + ((s.desc||s.action||'').replace(/&/g,'&amp;').replace(/</g,'&lt;')) + '</td></tr>';
+      }).join('');
+    } else {
+      tmplHeader.style.display = 'none';
+      tmplTable.innerHTML = '';
+    }
+    overlay.classList.add('active');
+  };
+
+  window.ddHideShortcuts = function() {
+    var overlay = document.getElementById('ddShortcutsOverlay');
+    if (overlay) overlay.classList.remove('active');
+  };
+
+  document.addEventListener('keydown', function(e) {
+    if (e.key === 'Escape') {
+      var overlay = document.getElementById('ddShortcutsOverlay');
+      if (overlay && overlay.classList.contains('active')) ddHideShortcuts();
+    }
+  });
+
+  function ddFormatKbd(keyStr) {
+    return keyStr.split('+').map(function(k) {
+      var label = k;
+      if (k === 'Ctrl' || k === 'Cmd') label = modKey;
+      else if (k === 'Shift') label = 'Shift';
+      else if (k === 'Space') label = 'Space';
+      return '<span class="dd-kbd">' + label + '</span>';
+    }).join(' + ');
+  }
+
+  // ===== Init =====
+  loadUndoStack();
+  ddUpdateButtons();
+})();
+</script>
+
+
+  <div class="dd-shortcuts-overlay" id="ddShortcutsOverlay" onclick="if(event.target===this)ddHideShortcuts()">
+    <div class="dd-shortcuts-modal">
+      <button class="dd-shortcuts-close" onclick="ddHideShortcuts()">✕</button>
+      <h2>⌨️ Keyboard Shortcuts</h2>
+      <h3>Global Shortcuts</h3>
+      <table class="dd-shortcuts-table" id="ddGlobalShortcuts"></table>
+      <h3 id="ddTemplateHeader" style="display:none">Template Shortcuts</h3>
+      <table class="dd-shortcuts-table" id="ddTemplateShortcuts"></table>
+    </div>
+  </div>
+  <div class="dd-toast-container" id="ddToastContainer"></div>
+</body>
+</html>
