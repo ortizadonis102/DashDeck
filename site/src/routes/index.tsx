@@ -1,5 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 
 export const Route = createFileRoute("/")({
   component: Home,
@@ -131,6 +131,8 @@ function TemplatePlaceholder({ icon, name }: { icon: string; name: string }) {
 }
 
 function Home() {
+  const [selectedTemplate, setSelectedTemplate] = useState<Template | null>(null);
+
   useEffect(() => {
     // Quiz logic
     const answers: Record<string, string> = {};
@@ -242,6 +244,9 @@ function Home() {
             </a>
             <a href="#pricing" className="transition-colors hover:text-[#1e3a5f]">
               Pricing
+            </a>
+            <a href="/tools" className="transition-colors hover:text-[#1e3a5f]">
+              Free Tools
             </a>
             <a href="/blog" className="transition-colors hover:text-[#1e3a5f]">
               Blog
@@ -460,12 +465,23 @@ function Home() {
                   </span>
                 )}
                 {tpl.screenshot ? (
-                  <img
-                    src={tpl.screenshot}
-                    alt={`${tpl.name} screenshot`}
-                    className="h-48 w-full object-cover"
-                    loading="lazy"
-                  />
+                  <button
+                    onClick={() => setSelectedTemplate(tpl)}
+                    className="group relative h-48 w-full cursor-zoom-in overflow-hidden"
+                    aria-label={`View ${tpl.name} screenshot`}
+                  >
+                    <img
+                      src={tpl.screenshot}
+                      alt={`${tpl.name} screenshot`}
+                      className="h-full w-full object-cover transition-transform duration-200 group-hover:scale-105"
+                      loading="lazy"
+                    />
+                    <div className="absolute inset-0 flex items-center justify-center bg-black/0 transition-colors group-hover:bg-black/30">
+                      <span className="rounded-lg bg-black/40 px-3 py-1 text-xs font-medium text-white opacity-0 transition-opacity group-hover:opacity-100">
+                        Click to preview
+                      </span>
+                    </div>
+                  </button>
                 ) : (
                   <TemplatePlaceholder icon={tpl.icon} name={tpl.name} />
                 )}
@@ -639,6 +655,77 @@ function Home() {
           </p>
         </div>
       </footer>
+
+      {/* ── Lightbox Modal ── */}
+      {selectedTemplate && (
+        <div
+          className="fixed inset-0 z-[100] flex items-center justify-center bg-black/80 p-4 backdrop-blur-sm"
+          onClick={() => setSelectedTemplate(null)}
+        >
+          <div
+            className="relative max-h-[90vh] max-w-5xl overflow-auto rounded-2xl bg-white shadow-2xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            {/* Close button */}
+            <button
+              onClick={() => setSelectedTemplate(null)}
+              className="absolute right-3 top-3 z-10 flex h-10 w-10 items-center justify-center rounded-full bg-black/50 text-white transition-colors hover:bg-black/70"
+              aria-label="Close preview"
+            >
+              <svg
+                xmlns="http://www.w3.org/2000/svg"
+                className="h-5 w-5"
+                fill="none"
+                viewBox="0 0 24 24"
+                stroke="currentColor"
+                strokeWidth={2}
+              >
+                <path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" />
+              </svg>
+            </button>
+
+            {/* Image */}
+            {selectedTemplate.screenshot && (
+              <img
+                src={selectedTemplate.screenshot}
+                alt={`${selectedTemplate.name} full screenshot`}
+                className="w-full"
+              />
+            )}
+
+            {/* Bottom bar */}
+            <div className="flex items-center justify-between border-t border-gray-200 px-6 py-4">
+              <div>
+                <h3 className="text-lg font-bold text-[#1e3a5f]">
+                  {selectedTemplate.name}
+                </h3>
+                <p className="text-sm text-gray-500">{selectedTemplate.description}</p>
+              </div>
+              <div className="flex items-center gap-4">
+                <span className="text-xl font-bold text-[#1e3a5f]">
+                  {selectedTemplate.price}
+                </span>
+                {selectedTemplate.id === "daily-planner" ? (
+                  <a
+                    href="#free-planner"
+                    onClick={() => setSelectedTemplate(null)}
+                    className="rounded-lg bg-green-500 px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-green-600"
+                  >
+                    Get It Free
+                  </a>
+                ) : (
+                  <a
+                    href={selectedTemplate.link!}
+                    className="rounded-lg bg-[#1e3a5f] px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-[#152d4a]"
+                  >
+                    Buy Now
+                  </a>
+                )}
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
