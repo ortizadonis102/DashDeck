@@ -251,6 +251,16 @@
     .btn-undo:disabled, .btn-redo:disabled { opacity: 0.25; cursor: default; background: transparent; }
     @media print { .dd-toast-container, .dd-shortcuts-overlay, .btn-shortcut-help, .btn-undo, .btn-redo { display: none !important; } }
 
+
+    #settingsOverlay .modal{max-width:500px}
+    .settings-section{margin-bottom:1.25rem}
+    .settings-section h3{font-size:.9rem;font-weight:700;margin-bottom:.5rem;color:var(--text);display:flex;align-items:center;gap:.4rem}
+    .color-swatches{display:flex;gap:.5rem;flex-wrap:wrap}
+    .color-swatch{width:34px;height:34px;border-radius:50%;cursor:pointer;border:3px solid transparent;transition:all .15s;position:relative}
+    .color-swatch:hover{transform:scale(1.1)}
+    .color-swatch.active{border-color:var(--text);box-shadow:0 0 0 2px var(--bg)}
+    .color-swatch.active::after{content:'\2713';position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#fff;font-weight:700;font-size:.85rem;text-shadow:0 1px 2px rgba(0,0,0,.5)}
+
 </style>
 </head>
 <body>
@@ -631,7 +641,7 @@ function iD(){var inp=document.createElement('input');inp.type='file';inp.accept
   var redoStack = [];
   var ignoreNextSave = false;
   var tsc = [];
-  var addNewTrigger = document.querySelector('.header-actions .btn-accent, .header-actions .btn-primary')?.click();
+  var addNewBtn = document.querySelector('.header-actions .btn-accent, .header-actions .btn-primary');
   var searchInputId = null;
 
   function loadUndoStack() {
@@ -761,7 +771,7 @@ function iD(){var inp=document.createElement('input');inp.type='file';inp.accept
 
     if (ctrl && !shift && (key === 'n' || key === 'N')) {
       e.preventDefault();
-      if (addNewTrigger) { try { eval(addNewTrigger); } catch(ex) {} }
+      if (addNewBtn) { try { addNewBtn.click(); } catch(ex) {} }
     }
     if (ctrl && !shift && (key === 's' || key === 'S')) {
       e.preventDefault();
@@ -808,7 +818,7 @@ function iD(){var inp=document.createElement('input');inp.type='file';inp.accept
       } else if (sc.keys.length === 3 && sc.keys[0] === 'Ctrl' && sc.keys[1] === 'Shift' && sc.keys[2] === 'N') {
         if (ctrl && shift && (key === 'n' || key === 'N')) {
           e.preventDefault();
-          if (addNewTrigger) { try { eval(addNewTrigger); } catch(ex) {} }
+          if (addNewBtn) { try { addNewBtn.click(); } catch(ex) {} }
         }
       } else if (sc.keys.length === 1 && (sc.keys[0] === '+' || sc.keys[0] === '-')) {
         if (!ctrl && !shift && key === sc.keys[0]) {
@@ -904,5 +914,24 @@ function iD(){var inp=document.createElement('input');inp.type='file';inp.accept
     </div>
   </div>
   <div class="dd-toast-container" id="ddToastContainer"></div>
+
+  <div class="modal-overlay" id="settingsOverlay" onclick="if(event.target===this)document.getElementById('settingsOverlay').classList.remove('active')">
+    <div class="modal">
+      <h2>⚙️ Settings</h2>
+      <div class="settings-section">
+        <h3>🏢 Company Name</h3>
+        <input type="text" id="settingsCompany" placeholder="Your company name" style="width:100%">
+      </div>
+      <div class="settings-section">
+        <h3>🎨 Accent Color</h3>
+        <div class="color-swatches" id="colorSwatches"></div>
+      </div>
+      <div style="display:flex;gap:0.5rem;justify-content:flex-end;margin-top:1rem;">
+        <button class="btn btn-ghost" onclick="rSt()">Reset Defaults</button>
+        <button class="btn btn-primary" onclick="cS()">Save Settings</button>
+        <button class="btn btn-ghost" onclick="document.getElementById('settingsOverlay').classList.remove('active')">Cancel</button>
+      </div>
+    </div>
+  </div>
 </body>
 </html>
