@@ -309,6 +309,9 @@
     <button class="btn btn-outline btn-sm" onclick="window.print()">🖨 Print</button>
     <button class="btn btn-outline btn-sm" onclick="downloadTemplate()">⬇ Download</button>
     <button class="btn btn-primary btn-sm" onclick="openModal('new')">+ New Invoice</button>
+    <button class="btn-undo" onclick="ddUndo()" title="Undo (Ctrl+Z)" id="ddUndoBtn" disabled>↩</button>
+    <button class="btn-redo" onclick="ddRedo()" title="Redo (Ctrl+Y)" id="ddRedoBtn" disabled>↪</button>
+    <button class="btn-shortcut-help" onclick="ddShowShortcuts()" title="Keyboard Shortcuts (?)">?</button>
     </div>
 </header>
 
@@ -331,9 +334,6 @@
 
 <div class="modal-overlay" id="modalOverlay">
   <div class="modal" id="modalContent">
-      <button class="btn-undo" onclick="ddUndo()" title="Undo (Ctrl+Z)" id="ddUndoBtn" disabled>↩</button>
-      <button class="btn-redo" onclick="ddRedo()" title="Redo (Ctrl+Y)" id="ddRedoBtn" disabled>↪</button>
-      <button class="btn-shortcut-help" onclick="ddShowShortcuts()" title="Keyboard Shortcuts (?)">?</button>
     </div>
 </div>
 
@@ -614,7 +614,6 @@ function importSelectedTimeEntries() {
   }
   
   var markBilled = document.getElementById('timeImportMarkBilled').checked;
-  var allEntries = getEntries(); // invoices function, not time entries!
   var timeEntries = getTimeEntries();
   
   // Add each selected entry as a line item
@@ -930,7 +929,7 @@ function iD(){var inp=document.createElement('input');inp.type='file';inp.accept
   var redoStack = [];
   var ignoreNextSave = false;
   var tsc = [{"keys":["Ctrl","Shift","N"],"desc":"New invoice"}];
-  var addNewTrigger = document.querySelector('.header-actions .btn-primary')?.click();
+  var addNewBtn = document.querySelector('.header-actions .btn-primary');
   var searchInputId = "searchInput";
 
   function loadUndoStack() {
@@ -1060,7 +1059,7 @@ function iD(){var inp=document.createElement('input');inp.type='file';inp.accept
 
     if (ctrl && !shift && (key === 'n' || key === 'N')) {
       e.preventDefault();
-      if (addNewTrigger) { try { addNewTrigger(); } catch(ex) {} }
+      if (addNewBtn) { try { addNewBtn.click(); } catch(ex) {} }
     }
     if (ctrl && !shift && (key === 's' || key === 'S')) {
       e.preventDefault();
@@ -1107,7 +1106,7 @@ function iD(){var inp=document.createElement('input');inp.type='file';inp.accept
       } else if (sc.keys.length === 3 && sc.keys[0] === 'Ctrl' && sc.keys[1] === 'Shift' && sc.keys[2] === 'N') {
         if (ctrl && shift && (key === 'n' || key === 'N')) {
           e.preventDefault();
-          if (addNewTrigger) { try { addNewTrigger(); } catch(ex) {} }
+          if (addNewBtn) { try { addNewBtn.click(); } catch(ex) {} }
         }
       } else if (sc.keys.length === 1 && (sc.keys[0] === '+' || sc.keys[0] === '-')) {
         if (!ctrl && !shift && key === sc.keys[0]) {

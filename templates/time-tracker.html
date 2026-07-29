@@ -232,31 +232,6 @@
     @media print { .dd-toast-container, .dd-shortcuts-overlay, .btn-shortcut-help, .btn-undo, .btn-redo { display: none !important; } }
 
 
-    /* DashDeck: Undo/Redo & Shortcuts */
-    .dd-toast-container { position: fixed; bottom: 1.5rem; right: 1.5rem; z-index: 9999; display: flex; flex-direction: column; gap: 0.5rem; pointer-events: none; }
-    .dd-toast { background: var(--text); color: var(--bg); padding: 0.7rem 1.1rem; border-radius: 8px; font-size: 0.85rem; font-weight: 500; box-shadow: var(--shadow-lg); display: flex; align-items: center; gap: 0.6rem; animation: ddSlideIn 0.25s ease-out; pointer-events: auto; max-width: 380px; }
-    .dd-toast.fade-out { animation: ddSlideOut 0.3s ease-in forwards; }
-    @keyframes ddSlideIn { from { opacity: 0; transform: translateX(40px); } to { opacity: 1; transform: translateX(0); } }
-    @keyframes ddSlideOut { from { opacity: 1; transform: translateX(0); } to { opacity: 0; transform: translateX(40px); } }
-    .dd-toast .dd-toast-icon { font-size: 1.1rem; flex-shrink: 0; }
-    .btn-shortcut-help { background: transparent; color: #fff; border: 1.5px solid rgba(255,255,255,0.3); border-radius: 50%; width: 32px; height: 32px; display: inline-flex; align-items: center; justify-content: center; font-size: 0.85rem; font-weight: 700; cursor: pointer; transition: all 0.15s; flex-shrink: 0; }
-    .btn-shortcut-help:hover { background: rgba(255,255,255,0.15); border-color: rgba(255,255,255,0.6); }
-    .dd-shortcuts-overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.55); z-index: 1000; align-items: center; justify-content: center; padding: 1rem; }
-    .dd-shortcuts-overlay.active { display: flex; }
-    .dd-shortcuts-modal { background: var(--bg); border-radius: 12px; padding: 1.75rem; max-width: 600px; width: 100%; max-height: 85vh; overflow-y: auto; box-shadow: var(--shadow-lg); }
-    .dd-shortcuts-modal h2 { font-size: 1.2rem; margin-bottom: 1rem; display: flex; align-items: center; gap: 0.5rem; }
-    .dd-shortcuts-modal h3 { font-size: 0.95rem; margin: 1.25rem 0 0.6rem; color: var(--accent); }
-    .dd-shortcuts-table { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
-    .dd-shortcuts-table td { padding: 0.5rem 0.75rem; border-bottom: 1px solid var(--border); }
-    .dd-shortcuts-table td:first-child { font-weight: 600; white-space: nowrap; }
-    .dd-shortcuts-table td:last-child { color: var(--text-secondary); }
-    .dd-shortcuts-modal .dd-kbd { display: inline-block; background: var(--bg-input); border: 1px solid var(--border); border-radius: 4px; padding: 0.15rem 0.45rem; font-size: 0.78rem; font-family: monospace; font-weight: 600; margin: 0 0.15rem; }
-    .dd-shortcuts-close { position: sticky; top: 0; float: right; background: var(--bg-input); border: none; border-radius: 6px; width: 32px; height: 32px; display: flex; align-items: center; justify-content: center; cursor: pointer; font-size: 1rem; color: var(--text-secondary); }
-    .dd-shortcuts-close:hover { color: var(--text); background: var(--border); }
-    .btn-undo, .btn-redo { background: transparent; color: #fff; border: 1.5px solid rgba(255,255,255,0.3); border-radius: 8px; width: 34px; height: 34px; display: inline-flex; align-items: center; justify-content: center; font-size: 1rem; cursor: pointer; transition: all 0.15s; flex-shrink: 0; opacity: 0.7; }
-    .btn-undo:hover, .btn-redo:hover { background: rgba(255,255,255,0.15); opacity: 1; }
-    .btn-undo:disabled, .btn-redo:disabled { opacity: 0.25; cursor: default; background: transparent; }
-    @media print { .dd-toast-container, .dd-shortcuts-overlay, .btn-shortcut-help, .btn-undo, .btn-redo { display: none !important; } }
 
     /* Billed badge */
     .badge-billed { display: inline-block; padding: 0.15rem 0.5rem; border-radius: 10px; font-size: 0.7rem; font-weight: 600; background: #d1fae5; color: #065f46; margin-left: 0.25rem; }
@@ -264,15 +239,6 @@
     tr.billed-row td { opacity: 0.55; }
     tr.billed-row:hover td { opacity: 0.75; }
     tr.billed-row td:first-child { text-decoration: line-through; text-decoration-color: var(--text-secondary); text-decoration-thickness: 1px; }
-
-    #settingsOverlay .modal{max-width:500px}
-    .settings-section{margin-bottom:1.25rem}
-    .settings-section h3{font-size:.9rem;font-weight:700;margin-bottom:.5rem;color:var(--text);display:flex;align-items:center;gap:.4rem}
-    .color-swatches{display:flex;gap:.5rem;flex-wrap:wrap}
-    .color-swatch{width:34px;height:34px;border-radius:50%;cursor:pointer;border:3px solid transparent;transition:all .15s;position:relative}
-    .color-swatch:hover{transform:scale(1.1)}
-    .color-swatch.active{border-color:var(--text);box-shadow:0 0 0 2px var(--bg)}
-    .color-swatch.active::after{content:'\2713';position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#fff;font-weight:700;font-size:.85rem;text-shadow:0 1px 2px rgba(0,0,0,.5)}
 
     
 </style>
@@ -289,17 +255,16 @@
     <button class="btn btn-outline btn-sm" onclick="window.print()">🖨 Print</button>
     <button class="btn btn-outline btn-sm" onclick="downloadTemplate()">⬇ Download</button>
     <button class="btn btn-primary btn-sm" onclick="openManualEntry()">+ Add Entry</button>
+    <button class="btn-undo" onclick="ddUndo()" title="Undo (Ctrl+Z)" id="ddUndoBtn" disabled>↩</button>
+    <button class="btn-redo" onclick="ddRedo()" title="Redo (Ctrl+Y)" id="ddRedoBtn" disabled>↪</button>
+    <button class="btn-shortcut-help" onclick="ddShowShortcuts()" title="Keyboard Shortcuts (?)">?</button>
     </div>
 </header>
 
 <main>
   <!-- Running Timer -->
   <div class="timer-display" id="timerDisplay">
-    <div class="elapsed" id="timerElapsed">00:00:00
-      <button class="btn-undo" onclick="ddUndo()" title="Undo (Ctrl+Z)" id="ddUndoBtn" disabled>↩</button>
-      <button class="btn-redo" onclick="ddRedo()" title="Redo (Ctrl+Y)" id="ddRedoBtn" disabled>↪</button>
-      <button class="btn-shortcut-help" onclick="ddShowShortcuts()" title="Keyboard Shortcuts (?)">?</button>
-    </div>
+    <div class="elapsed" id="timerElapsed">00:00:00</div>
     <div class="current-project" id="timerProject">
       <strong>No project selected</strong>
     </div>
@@ -721,7 +686,7 @@ function uf(){var s=gs(),f=document.querySelector('footer');if(f&&s.companyName)
 function aas(){var s=gs();if(s.primaryColor)apc(s.primaryColor);uf()}
 function oS(){var o=document.getElementById('settingsOverlay'),s=gs();document.getElementById('settingsCompany').value=s.companyName||'';document.getElementById('settingsHourlyRate').value=s.hourlyRate||'50';rCS(s.primaryColor);o.classList.add('active')}
 function cS(){var s=gs();s.companyName=document.getElementById('settingsCompany').value.trim();var hr=parseFloat(document.getElementById('settingsHourlyRate').value);s.hourlyRate=hr>0?hr:50;var w=document.querySelector('.color-swatch.active');if(w)s.primaryColor=w.dataset.color;ss(s);document.getElementById('settingsOverlay').classList.remove('active');aas();render()}
-function rSt(){localStorage.removeItem(SK);var r=document.documentElement,d=r.getAttribute('data-theme')==='dark';r.style.setProperty('--primary',d?'#3b82f6':'#1e3a5f');r.style.setProperty('--primary-light',d?'#60a5fa':'#2563eb');r.style.setProperty('--accent',d?'#3b82f6':'#3b82f6');var f=document.querySelector('footer');if(f)f.innerHTML=f.innerHTML.replace(/Built by.*?<\/footer>/,'Built with <span>DashDeck</span></footer>');document.getElementById('settingsOverlay').classList.remove('active');render()}
+function rSt(){localStorage.removeItem(SK);var r=document.documentElement,d=r.getAttribute('data-theme')==='dark';r.style.setProperty('--primary',d?'#3b82f6':'#1e3a5f');r.style.setProperty('--primary-light',d?'#60a5fa':'#2563eb');r.style.setProperty('--accent',d?'#3b82f6':'#3b82f6');var f=document.querySelector('footer');if(f)f.innerHTML=f.innerHTML.replace(/Built with.*?<\/footer>/,'Built with <span>DashDeck</span></footer>');document.getElementById('settingsOverlay').classList.remove('active');render()}
 function rCS(a){var c=document.getElementById('colorSwatches');c.innerHTML='';PC.forEach(function(p){var s=document.createElement('span');s.className='color-swatch'+(p.v===a?' active':'');s.dataset.color=p.v;s.style.background=p.v;s.title=p.n;s.onclick=function(){document.querySelectorAll('.color-swatch').forEach(function(x){x.classList.remove('active')});s.classList.add('active')};c.appendChild(s)})}
 var TN='time-tracker',TV=1;
 function eD(){var d={};Object.keys(localStorage).filter(function(k){return k.startsWith('dashdeck_')&&k!==SK&&k!=='dashdeck_theme'&&k!=='dashdeck_timer_state'}).forEach(function(k){try{d[k]=JSON.parse(localStorage.getItem(k))}catch(e){d[k]=localStorage.getItem(k)}});var o={version:TV,template:TN,exportedAt:new Date().toISOString(),data:d};var b=new Blob([JSON.stringify(o,null,2)],{type:'application/json'});var u=URL.createObjectURL(b);var a=document.createElement('a');a.href=u;a.download=TN+'-backup-'+new Date().toISOString().split('T')[0]+'.json';a.click();URL.revokeObjectURL(u)}
@@ -742,7 +707,7 @@ function iD(){var inp=document.createElement('input');inp.type='file';inp.accept
   var redoStack = [];
   var ignoreNextSave = false;
   var tsc = [{"keys":["Space"],"desc":"Start/Stop timer"}];
-  var addNewTrigger = null;
+  var addNewBtn = document.querySelector('.header-actions .btn-primary');
   var searchInputId = null;
 
   function loadUndoStack() {
@@ -872,7 +837,7 @@ function iD(){var inp=document.createElement('input');inp.type='file';inp.accept
 
     if (ctrl && !shift && (key === 'n' || key === 'N')) {
       e.preventDefault();
-      if (addNewTrigger) { try { eval(addNewTrigger); } catch(ex) {} }
+      if (addNewBtn) { try { addNewBtn.click(); } catch(ex) {} }
     }
     if (ctrl && !shift && (key === 's' || key === 'S')) {
       e.preventDefault();
@@ -919,7 +884,7 @@ function iD(){var inp=document.createElement('input');inp.type='file';inp.accept
       } else if (sc.keys.length === 3 && sc.keys[0] === 'Ctrl' && sc.keys[1] === 'Shift' && sc.keys[2] === 'N') {
         if (ctrl && shift && (key === 'n' || key === 'N')) {
           e.preventDefault();
-          if (addNewTrigger) { try { eval(addNewTrigger); } catch(ex) {} }
+          if (addNewBtn) { try { addNewBtn.click(); } catch(ex) {} }
         }
       } else if (sc.keys.length === 1 && (sc.keys[0] === '+' || sc.keys[0] === '-')) {
         if (!ctrl && !shift && key === sc.keys[0]) {
