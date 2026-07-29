@@ -265,6 +265,9 @@
     <button class="btn btn-outline btn-sm" onclick="window.print()">🖨 Print</button>
     <button class="btn btn-outline btn-sm" onclick="downloadTemplate()">⬇ Download</button>
     <button class="btn btn-primary btn-sm" onclick="goToToday()">📅 Today</button>
+    <button class="btn-undo" onclick="ddUndo()" title="Undo (Ctrl+Z)" id="ddUndoBtn" disabled>↩</button>
+    <button class="btn-redo" onclick="ddRedo()" title="Redo (Ctrl+Y)" id="ddRedoBtn" disabled>↪</button>
+    <button class="btn-shortcut-help" onclick="ddShowShortcuts()" title="Keyboard Shortcuts (?)">?</button>
     </div>
 </header>
 
@@ -280,11 +283,7 @@
   <!-- Priority Section -->
   <div class="section" id="prioritySection">
     <h3>⭐ Today's Priorities <span class="count" id="priorityCount">0/3</span></h3>
-    <div id="priorityList">
-      <button class="btn-undo" onclick="ddUndo()" title="Undo (Ctrl+Z)" id="ddUndoBtn" disabled>↩</button>
-      <button class="btn-redo" onclick="ddRedo()" title="Redo (Ctrl+Y)" id="ddRedoBtn" disabled>↪</button>
-      <button class="btn-shortcut-help" onclick="ddShowShortcuts()" title="Keyboard Shortcuts (?)">?</button>
-    </div>
+    <div id="priorityList"></div>
     <div class="add-task-row" id="priorityAddRow" style="display:none;">
       <input type="text" id="priorityInput" placeholder="Add a top priority..." onkeydown="if(event.key==='Enter')addTask('priority')">
       <button class="btn btn-accent btn-sm" onclick="addTask('priority')">Add</button>
