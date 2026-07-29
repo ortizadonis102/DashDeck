@@ -742,7 +742,7 @@ function iD(){var inp=document.createElement('input');inp.type='file';inp.accept
   var redoStack = [];
   var ignoreNextSave = false;
   var tsc = [{"keys":["Space"],"desc":"Start/Stop timer"}];
-  var addNewTrigger = null;
+  var addNewBtn = document.querySelector('.header-actions .btn-primary');
   var searchInputId = null;
 
   function loadUndoStack() {
@@ -872,7 +872,7 @@ function iD(){var inp=document.createElement('input');inp.type='file';inp.accept
 
     if (ctrl && !shift && (key === 'n' || key === 'N')) {
       e.preventDefault();
-      if (addNewTrigger) { try { eval(addNewTrigger); } catch(ex) {} }
+      if (addNewBtn) { try { addNewBtn.click(); } catch(ex) {} }
     }
     if (ctrl && !shift && (key === 's' || key === 'S')) {
       e.preventDefault();
@@ -919,7 +919,7 @@ function iD(){var inp=document.createElement('input');inp.type='file';inp.accept
       } else if (sc.keys.length === 3 && sc.keys[0] === 'Ctrl' && sc.keys[1] === 'Shift' && sc.keys[2] === 'N') {
         if (ctrl && shift && (key === 'n' || key === 'N')) {
           e.preventDefault();
-          if (addNewTrigger) { try { eval(addNewTrigger); } catch(ex) {} }
+          if (addNewBtn) { try { addNewBtn.click(); } catch(ex) {} }
         }
       } else if (sc.keys.length === 1 && (sc.keys[0] === '+' || sc.keys[0] === '-')) {
         if (!ctrl && !shift && key === sc.keys[0]) {
