@@ -240,32 +240,17 @@
     @media print { .dd-toast-container, .dd-shortcuts-overlay, .btn-shortcut-help, .btn-undo, .btn-redo { display: none !important; } }
 
 
-    /* DashDeck: Undo/Redo & Shortcuts */
-    .dd-toast-container { position: fixed; bottom: 1.5rem; right: 1.5rem; z-index: 9999; display: flex; flex-direction: column; gap: 0.5rem; pointer-events: none; }
-    .dd-toast { background: var(--text); color: var(--bg); padding: 0.7rem 1.1rem; border-radius: 8px; font-size: 0.85rem; font-weight: 500; box-shadow: var(--shadow-lg); display: flex; align-items: center; gap: 0.6rem; animation: ddSlideIn 0.25s ease-out; pointer-events: auto; max-width: 380px; }
-    .dd-toast.fade-out { animation: ddSlideOut 0.3s ease-in forwards; }
-    @keyframes ddSlideIn { from { opacity: 0; transform: translateX(40px); } to { opacity: 1; transform: translateX(0); } }
-    @keyframes ddSlideOut { from { opacity: 1; transform: translateX(0); } to { opacity: 0; transform: translateX(40px); } }
-    .dd-toast .dd-toast-icon { font-size: 1.1rem; flex-shrink: 0; }
-    .btn-shortcut-help { background: transparent; color: #fff; border: 1.5px solid rgba(255,255,255,0.3); border-radius: 50%; width: 32px; height: 32px; display: inline-flex; align-items: center; justify-content: center; font-size: 0.85rem; font-weight: 700; cursor: pointer; transition: all 0.15s; flex-shrink: 0; }
-    .btn-shortcut-help:hover { background: rgba(255,255,255,0.15); border-color: rgba(255,255,255,0.6); }
-    .dd-shortcuts-overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.55); z-index: 1000; align-items: center; justify-content: center; padding: 1rem; }
-    .dd-shortcuts-overlay.active { display: flex; }
-    .dd-shortcuts-modal { background: var(--bg); border-radius: 12px; padding: 1.75rem; max-width: 600px; width: 100%; max-height: 85vh; overflow-y: auto; box-shadow: var(--shadow-lg); }
-    .dd-shortcuts-modal h2 { font-size: 1.2rem; margin-bottom: 1rem; display: flex; align-items: center; gap: 0.5rem; }
-    .dd-shortcuts-modal h3 { font-size: 0.95rem; margin: 1.25rem 0 0.6rem; color: var(--accent); }
-    .dd-shortcuts-table { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
-    .dd-shortcuts-table td { padding: 0.5rem 0.75rem; border-bottom: 1px solid var(--border); }
-    .dd-shortcuts-table td:first-child { font-weight: 600; white-space: nowrap; }
-    .dd-shortcuts-table td:last-child { color: var(--text-secondary); }
-    .dd-shortcuts-modal .dd-kbd { display: inline-block; background: var(--bg-input); border: 1px solid var(--border); border-radius: 4px; padding: 0.15rem 0.45rem; font-size: 0.78rem; font-family: monospace; font-weight: 600; margin: 0 0.15rem; }
-    .dd-shortcuts-close { position: sticky; top: 0; float: right; background: var(--bg-input); border: none; border-radius: 6px; width: 32px; height: 32px; display: flex; align-items: center; justify-content: center; cursor: pointer; font-size: 1rem; color: var(--text-secondary); }
-    .dd-shortcuts-close:hover { color: var(--text); background: var(--border); }
-    .btn-undo, .btn-redo { background: transparent; color: #fff; border: 1.5px solid rgba(255,255,255,0.3); border-radius: 8px; width: 34px; height: 34px; display: inline-flex; align-items: center; justify-content: center; font-size: 1rem; cursor: pointer; transition: all 0.15s; flex-shrink: 0; opacity: 0.7; }
-    .btn-undo:hover, .btn-redo:hover { background: rgba(255,255,255,0.15); opacity: 1; }
-    .btn-undo:disabled, .btn-redo:disabled { opacity: 0.25; cursor: default; background: transparent; }
-    @media print { .dd-toast-container, .dd-shortcuts-overlay, .btn-shortcut-help, .btn-undo, .btn-redo { display: none !important; } }
 
+
+
+    #settingsOverlay .modal{max-width:500px}
+    .settings-section{margin-bottom:1.25rem}
+    .settings-section h3{font-size:.9rem;font-weight:700;margin-bottom:.5rem;color:var(--text);display:flex;align-items:center;gap:.4rem}
+    .color-swatches{display:flex;gap:.5rem;flex-wrap:wrap}
+    .color-swatch{width:34px;height:34px;border-radius:50%;cursor:pointer;border:3px solid transparent;transition:all .15s;position:relative}
+    .color-swatch:hover{transform:scale(1.1)}
+    .color-swatch.active{border-color:var(--text);box-shadow:0 0 0 2px var(--bg)}
+    .color-swatch.active::after{content:'\2713';position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#fff;font-weight:700;font-size:.85rem;text-shadow:0 1px 2px rgba(0,0,0,.5)}
 
 </style>
 </head>
@@ -280,6 +265,9 @@
     <button class="btn btn-outline btn-sm" onclick="iD()" title="Import Data">📥</button>
     <button class="btn btn-outline btn-sm" onclick="window.print()">🖨 Print</button>
     <button class="btn btn-outline btn-sm" onclick="downloadTemplate()">⬇ Download</button>
+    <button class="btn-undo" onclick="ddUndo()" title="Undo (Ctrl+Z)" id="ddUndoBtn" disabled>↩</button>
+    <button class="btn-redo" onclick="ddRedo()" title="Redo (Ctrl+Y)" id="ddRedoBtn" disabled>↪</button>
+    <button class="btn-shortcut-help" onclick="ddShowShortcuts()" title="Keyboard Shortcuts (?)">?</button>
     </div>
 </header>
 
@@ -290,10 +278,6 @@
       <span id="weekLabel"></span>
       <button class="btn btn-ghost btn-sm" onclick="navigateWeek(1)">▶</button>
       <button class="btn btn-ghost btn-sm" onclick="goToCurrentWeek()">Today</button>
-    
-      <button class="btn-undo" onclick="ddUndo()" title="Undo (Ctrl+Z)" id="ddUndoBtn" disabled>↩</button>
-      <button class="btn-redo" onclick="ddRedo()" title="Redo (Ctrl+Y)" id="ddRedoBtn" disabled>↪</button>
-      <button class="btn-shortcut-help" onclick="ddShowShortcuts()" title="Keyboard Shortcuts (?)">?</button>
     </div>
     <div style="display:flex;gap:0.5rem;">
       <button class="btn btn-accent btn-sm" onclick="openAddEmployeeModal()">+ Add Employee</button>
@@ -327,6 +311,29 @@ const DEFAULT_SHIFTS = [
   '5:00 PM - 9:00 PM',
   '9:00 PM - Close'
 ];
+
+function getShiftHours(shiftLabel) {
+  // Parse shift time string like "9:00 AM - 1:00 PM" or "9:00 PM - Close"
+  var parts = shiftLabel.split(' - ');
+  if (parts.length !== 2) return 4;
+  var start = parts[0], end = parts[1];
+  if (end === 'Close') return 4; // unknown end, default to 4
+  function toMinutes(t) {
+    var m = t.match(/(\d+):(\d+)\s*(AM|PM)/i);
+    if (!m) return 0;
+    var h = parseInt(m[1]), min = parseInt(m[2]), ap = m[3].toUpperCase();
+    if (h === 12) h = 0;
+    if (ap === 'PM') h += 12;
+    return h * 60 + min;
+  }
+  var diff = toMinutes(end) - toMinutes(start);
+  if (diff < 0) diff += 24 * 60;
+  return Math.max(0, diff / 60);
+}
+
+function getTotalPossibleHours() {
+  return DEFAULT_SHIFTS.reduce(function(s, label) { return s + getShiftHours(label); }, 0);
+}
 
 const DAYS = ['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'];
 
@@ -546,7 +553,7 @@ function render() {
   const empHours = {};
   employees.forEach(e => { empHours[e.id] = { name: e.name, color: e.color, role: e.role, hours: 0 }; });
   weekData.forEach(s => {
-    if (empHours[s.empId]) empHours[s.empId].hours += 4;
+    if (empHours[s.empId]) empHours[s.empId].hours += getShiftHours(DEFAULT_SHIFTS[s.shiftIdx] || '');
   });
 
   const hoursList = Object.values(empHours).sort((a,b) => b.hours - a.hours);
@@ -556,7 +563,7 @@ function render() {
   } else {
     hoursHtml += '<div style="overflow-x:auto;"><table class="hours-table"><thead><tr><th>Employee</th><th>Role</th><th>Hours</th><th>% of Week</th></tr></thead><tbody>';
     hoursList.forEach(h => {
-      const pct = Math.round((h.hours / Math.max(1, totalShifts * 4)) * 100);
+      const pct = Math.round((h.hours / Math.max(1, 7 * getTotalPossibleHours())) * 100);
       hoursHtml += `<tr>
         <td><span class="color-dot" style="background:${h.color};"></span>${escHtml(h.name)}</td>
         <td>${escHtml(h.role || '—')}</td>
@@ -615,7 +622,7 @@ function uf(){var s=gs(),f=document.querySelector('footer');if(f&&s.companyName)
 function aas(){var s=gs();if(s.primaryColor)apc(s.primaryColor);uf()}
 function oS(){var o=document.getElementById('settingsOverlay'),s=gs();document.getElementById('settingsCompany').value=s.companyName||'';rCS(s.primaryColor);o.classList.add('active')}
 function cS(){var s=gs();s.companyName=document.getElementById('settingsCompany').value.trim();var w=document.querySelector('.color-swatch.active');if(w)s.primaryColor=w.dataset.color;ss(s);document.getElementById('settingsOverlay').classList.remove('active');aas();render()}
-function rSt(){localStorage.removeItem(SK);var r=document.documentElement,d=r.getAttribute('data-theme')==='dark';r.style.setProperty('--primary',d?'#3b82f6':'#1e3a5f');r.style.setProperty('--primary-light',d?'#60a5fa':'#2563eb');r.style.setProperty('--accent',d?'#3b82f6':'#3b82f6');var f=document.querySelector('footer');if(f)f.innerHTML=f.innerHTML.replace(/Built by.*?<\/footer>/,'Built with <span>DashDeck</span></footer>');document.getElementById('settingsOverlay').classList.remove('active');render()}
+function rSt(){localStorage.removeItem(SK);var r=document.documentElement,d=r.getAttribute('data-theme')==='dark';r.style.setProperty('--primary',d?'#3b82f6':'#1e3a5f');r.style.setProperty('--primary-light',d?'#60a5fa':'#2563eb');r.style.setProperty('--accent',d?'#3b82f6':'#3b82f6');var f=document.querySelector('footer');if(f)f.innerHTML=f.innerHTML.replace(/Built with.*?<\/footer>/,'Built with <span>DashDeck</span></footer>');document.getElementById('settingsOverlay').classList.remove('active');render()}
 function rCS(a){var c=document.getElementById('colorSwatches');c.innerHTML='';PC.forEach(function(p){var s=document.createElement('span');s.className='color-swatch'+(p.v===a?' active':'');s.dataset.color=p.v;s.style.background=p.v;s.title=p.n;s.onclick=function(){document.querySelectorAll('.color-swatch').forEach(function(x){x.classList.remove('active')});s.classList.add('active')};c.appendChild(s)})}
 var TN='employee-scheduler',TV=1;
 function eD(){var d={};Object.keys(localStorage).filter(function(k){return k.startsWith('dashdeck_')&&k!==SK&&k!=='dashdeck_theme'&&k!=='dashdeck_timer_state'}).forEach(function(k){try{d[k]=JSON.parse(localStorage.getItem(k))}catch(e){d[k]=localStorage.getItem(k)}});var o={version:TV,template:TN,exportedAt:new Date().toISOString(),data:d};var b=new Blob([JSON.stringify(o,null,2)],{type:'application/json'});var u=URL.createObjectURL(b);var a=document.createElement('a');a.href=u;a.download=TN+'-backup-'+new Date().toISOString().split('T')[0]+'.json';a.click();URL.revokeObjectURL(u)}
@@ -636,7 +643,7 @@ function iD(){var inp=document.createElement('input');inp.type='file';inp.accept
   var redoStack = [];
   var ignoreNextSave = false;
   var tsc = [];
-  var addNewTrigger = document.querySelector('.header-actions .btn-accent, .header-actions .btn-primary')?.click();
+  var addNewBtn = document.querySelector('.btn-accent');
   var searchInputId = null;
 
   function loadUndoStack() {
@@ -766,7 +773,7 @@ function iD(){var inp=document.createElement('input');inp.type='file';inp.accept
 
     if (ctrl && !shift && (key === 'n' || key === 'N')) {
       e.preventDefault();
-      if (addNewTrigger) { try { eval(addNewTrigger); } catch(ex) {} }
+      if (addNewBtn) { try { addNewBtn.click(); } catch(ex) {} }
     }
     if (ctrl && !shift && (key === 's' || key === 'S')) {
       e.preventDefault();
@@ -813,7 +820,7 @@ function iD(){var inp=document.createElement('input');inp.type='file';inp.accept
       } else if (sc.keys.length === 3 && sc.keys[0] === 'Ctrl' && sc.keys[1] === 'Shift' && sc.keys[2] === 'N') {
         if (ctrl && shift && (key === 'n' || key === 'N')) {
           e.preventDefault();
-          if (addNewTrigger) { try { eval(addNewTrigger); } catch(ex) {} }
+          if (addNewBtn) { try { addNewBtn.click(); } catch(ex) {} }
         }
       } else if (sc.keys.length === 1 && (sc.keys[0] === '+' || sc.keys[0] === '-')) {
         if (!ctrl && !shift && key === sc.keys[0]) {
@@ -909,5 +916,24 @@ function iD(){var inp=document.createElement('input');inp.type='file';inp.accept
     </div>
   </div>
   <div class="dd-toast-container" id="ddToastContainer"></div>
+
+  <div class="modal-overlay" id="settingsOverlay" onclick="if(event.target===this)document.getElementById('settingsOverlay').classList.remove('active')">
+    <div class="modal">
+      <h2>⚙️ Settings</h2>
+      <div class="settings-section">
+        <h3>🏢 Company Name</h3>
+        <input type="text" id="settingsCompany" placeholder="Your company name" style="width:100%">
+      </div>
+      <div class="settings-section">
+        <h3>🎨 Accent Color</h3>
+        <div class="color-swatches" id="colorSwatches"></div>
+      </div>
+      <div style="display:flex;gap:0.5rem;justify-content:flex-end;margin-top:1rem;">
+        <button class="btn btn-ghost" onclick="rSt()">Reset Defaults</button>
+        <button class="btn btn-primary" onclick="cS()">Save Settings</button>
+        <button class="btn btn-ghost" onclick="document.getElementById('settingsOverlay').classList.remove('active')">Cancel</button>
+      </div>
+    </div>
+  </div>
 </body>
 </html>
