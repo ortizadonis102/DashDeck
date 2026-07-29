@@ -290,6 +290,9 @@
     <button class="btn btn-outline btn-sm" onclick="window.print()">🖨 Print</button>
     <button class="btn btn-outline btn-sm" onclick="downloadTemplate()">⬇ Download</button>
     <button class="btn btn-primary btn-sm" onclick="openContactModal()">+ Add Contact</button>
+    <button class="btn-undo" onclick="ddUndo()" title="Undo (Ctrl+Z)" id="ddUndoBtn" disabled>↩</button>
+    <button class="btn-redo" onclick="ddRedo()" title="Redo (Ctrl+Y)" id="ddRedoBtn" disabled>↪</button>
+    <button class="btn-shortcut-help" onclick="ddShowShortcuts()" title="Keyboard Shortcuts (?)">?</button>
     </div>
 </header>
 
@@ -320,10 +323,7 @@
 
 <div class="modal-overlay" id="modalOverlay">
   <div class="modal" id="modalContent">
-      <button class="btn-undo" onclick="ddUndo()" title="Undo (Ctrl+Z)" id="ddUndoBtn" disabled>↩</button>
-      <button class="btn-redo" onclick="ddRedo()" title="Redo (Ctrl+Y)" id="ddRedoBtn" disabled>↪</button>
-      <button class="btn-shortcut-help" onclick="ddShowShortcuts()" title="Keyboard Shortcuts (?)">?</button>
-    </div>
+      </div>
 </div>
 
 <footer>Built with <span>DashDeck</span> — Client Manager</footer>
